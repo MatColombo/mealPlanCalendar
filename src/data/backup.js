@@ -14,11 +14,13 @@ function backupError(code, message) {
  * @param {{now?: string | Date}} [options]
  */
 export function createBackup(state, { now } = {}) {
+  const snapshot = cloneStateSnapshot(state);
+  delete snapshot.syncPoint;
   return {
     format: 'meal-planner.backup',
     schemaVersion: 1,
     exportedAt: timestampFor(now),
-    state: cloneStateSnapshot(state),
+    state: snapshot,
   };
 }
 

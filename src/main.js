@@ -1,3 +1,6 @@
+import { cloudName, cloudUser, cloudAlias, viewer, startCloud, queueSync, householdPanel } from './cloud.js';
+import { parseNewDiet, maxBytes } from './data/upload.js';
+import { shared } from './data/sync.js';
 import { showPlanner } from './ui/planning.js';
 import { nutritionIssues } from './data/planning.js';
 import { readDietDocument } from './data/diet.js';
@@ -12,7 +15,7 @@ import { resolveNavigation, resolveRoute, getSelectedCalendarDate } from './data
 import { createIndexedDBRepository, readStoredBackup } from './persistence/indexeddb.js';
 import { loadCompatibleState } from './persistence/migrations.js';
 import { commitCandidate } from './persistence/commit.js';
-import { renewList, getShoppingList, setShoppingRange, setShoppingMode, setShoppingItemChecked, setShoppingExcludedMealTypes,
+import { acceptRequirements, renewList, getShoppingList, setShoppingRange, setShoppingMode, setShoppingItemChecked, setShoppingExcludedMealTypes,
   addManualItem, setManualItemChecked, removeManualItem } from './shopping/list.js';
 import { renderApp, renderMealMoveFeedback, renderPwaStatus, renderPwaSettings } from './ui/render.js';
 import { t, formatDate } from './ui/i18n.js';
@@ -208,14 +211,15 @@ function focusLocator(element = document.activeElement) {
 
 /** Navigation and previews remain usable when the saved archive is read-only. */
 function lockUnavailableEdits() {
-  const cannotWrite = model.storage.status !== 'ready';
-  const mutations = new Set(['renew-list', 'change-servings', 'confirm-import', 'request-restore',
+  const cannotWrite = viewer() || model.storage.status !== 'ready';
+  const mutations = new Set(['accept-requirements','renew-list', 'change-servings', 'confirm-import', 'request-restore',
     'clear-session', 'reset-demo', 'confirm-action', 'undo-last-import', 'remove-manual',
     'toggle-meal-hidden', 'confirm-meal-swap']);
   const savedControls = new Set(['language', 'reduced-motion', 'week-starts',
     'shopping-start', 'shopping-end', 'shopping-mode', 'meal-date', 'meal-time', 'meal-servings',
     'shopping-check', 'manual-check', 'shopping-exclusion']);
   for (const control of root.querySelectorAll('button,input,select')) {
+    if (cloudName && ['clear-session','reset-demo','request-restore','load-demo-import'].includes(control.dataset.action)) control.disabled=true;
     if (servingsWriteActive && (control.dataset.action === 'change-servings' || control.dataset.control === 'meal-servings')) continue;
     if ((model.busy && !model.viewSaving) || (cannotWrite && (mutations.has(control.dataset.action)
       || savedControls.has(control.dataset.control)
@@ -289,7 +293,8 @@ async function saveCandidate(candidate, options = {}) {
   const hadStoredState = model.storage.hasStoredState;
   const routeAtStart = routeRevision;
   const focus = focusLocator();
-  const { quiet = false, viewOnly = false, ...commitOptions } = options;
+  const { quiet = false, viewOnly = false, incoming=false, ...commitOptions } = options;
+  if (viewer() && !incoming && !viewOnly) throw Error('Read only');
   model.busy = true;
   if (!viewOnly) model.storage.status = 'saving';
   model.storage.errorKey = null;
@@ -312,6 +317,7 @@ async function saveCandidate(candidate, options = {}) {
       model.storage.status = 'ready';
       model.storage.errorKey = null;
     }
+    if (!incoming && !viewOnly) queueSync();
     return committed;
   } catch (error) {
     showStorageFailure(error);
@@ -525,9 +531,16 @@ function refreshImportPreview({ resetConfirmation = false } = {}) {
 }
 
 function previewPlan(document, fileName, startDate = document.suggestedStartDate) {
+  let problem='';
+  if (cloudName) {
+    document=structuredClone(document);
+    delete document.preferences;
+    try { parseNewDiet(new TextEncoder().encode(JSON.stringify(document))); }
+    catch (error) { problem=error.message; }
+  }
   const preview = previewImport(model.state, document, startDate);
   model.importDraft = {
-    document, fileName, startDate, preview, error: null,
+    document, fileName, startDate, preview, problem, error: null,
     dateConfirmed: false, duplicateConfirmed: false,
   };
 }
@@ -544,7 +557,7 @@ async function loadDemoDocument() {
 async function applyImport(overwrite = false) {
   const routeAtStart = routeRevision;
   const draft = model.importDraft;
-  if (!draft?.document || draft.error) return;
+  if (!draft?.document || draft.error || draft.problem) return;
   if ((Object.hasOwn(draft.document, 'nutritionContract') || !draft.allowLegacy) && nutritionIssues(draft.document).length) return;
   const result = prepareImport(model.state, draft.document, {
     startDate: draft.startDate, fileName: draft.fileName,
@@ -556,6 +569,11 @@ async function applyImport(overwrite = false) {
     render();
     return;
   }
+  if(cloudName && model.state.shopping.range.startDate===null) {
+    result.state.shopping.mode='advanced';
+    result.state.shopping.modifiedAt=new Date().toISOString();
+  }
+  if (model.state.shopping.range.startDate===null) result.state=acceptRequirements(result.state);
   await saveCandidate(withRoute(result.state, 'calendar', result.preview.startDate));
   model.dialog = null;
   model.importDraft = null;
@@ -578,6 +596,7 @@ async function reconnectStorage({ initial = false } = {}) {
   render();
   let invalidated = false;
   repository = createIndexedDBRepository({
+    name:cloudName,
     onStatus(event) {
       if (generation !== storageGeneration) return;
       invalidated = true;
@@ -611,7 +630,7 @@ async function reconnectStorage({ initial = false } = {}) {
     // A compatibility failure must not force a user to overwrite or discard
     // their archive. A separate read-only path can export its original JSON.
     try {
-      model.rawBackup = await readStoredBackup();
+      model.rawBackup = await readStoredBackup({name:cloudName});
       model.storage.rawBackupAvailable = model.rawBackup !== null;
     } catch { model.rawBackup = null; }
   } finally {
@@ -648,6 +667,7 @@ async function readFile(file, kind) {
   model.notice = null;
   render();
   try {
+    if (cloudName && (kind!=='diet' || file.size>maxBytes)) throw Error('invalid');
     const text = await file.text();
     if (request !== activeFileRead) return;
     if (kind === 'diet') previewPlan(readDietDocument(text), file.name);
@@ -797,7 +817,20 @@ root.addEventListener('click', async (event) => {
   const actionContext = { route: routeRevision, dialog: model.dialog };
   if (mutationActions.has(action) && model.storage.status !== 'ready') return;
   try {
-    if (action === 'renew-list') {
+    if (action === 'household') {
+      root.querySelector('.title-menu')?.removeAttribute('open');
+      householdPanel();return;
+    } else if (action === 'respond' && cloudName && !viewer()) {
+      const next=cloneStateSnapshot(model.state);
+      next.responses??={};
+      next.responses[entryId]??={};
+      next.responses[entryId][cloudUser()]={alias:cloudAlias(),note:root.querySelector('#meal-note').value,
+        status:root.querySelector('#meal-status').value};
+      await saveCandidate(next);closeDialog();return;
+    } else if (action === 'accept-requirements') {
+      await saveCandidate(acceptRequirements(model.state));
+      render();
+    } else if (action === 'renew-list') {
       const form = control.closest('form');
       if (!form.reportValidity()) return;
       const range = {startDate:form.elements.from.value, endDate:form.elements.until.value};
@@ -925,7 +958,7 @@ root.addEventListener('click', async (event) => {
       downloadJSON(createBackup(model.state), 'meal-planner-backup-' + model.today + '.json');
       notice('notices.backupDownloaded'); render();
     } else if (action === 'download-recovery') {
-      const recovery = await readStoredBackup({ record: 'recovery' });
+      const recovery = await readStoredBackup({ name:cloudName, record: 'recovery' });
       if (!recovery) { model.storage.recoveryAvailable = false; render(); return; }
       downloadJSON(recovery, 'meal-planner-previous-archive-' + model.today + '.json');
       notice('notices.recoveryDownloaded'); render();
@@ -1188,6 +1221,25 @@ render();
 // IndexedDB. No network result is required to open or edit the local archive.
 void pwa.start();
 await reconnectStorage({ initial: true });
+startCloud({
+  state:()=>model.state,
+  busy:()=>model.busy || model.loading || model.storage.status!=='ready' || Boolean(model.dialog) ||
+    Boolean(document.activeElement?.matches('textarea, input:not([type=checkbox]):not([type=file])')),
+  async apply(next,changed) {
+    await saveCandidate(next,{incoming:true,quiet:true});
+    if(changed) {
+      refreshImportPreview({resetConfirmation:true});
+      resetExportSelection();
+      render();
+    }
+  },
+  async resolve(remote) {
+    downloadJSON(createBackup(model.state),'before-sync.json');
+    const data=remote.data??shared();
+    await saveCandidate({...model.state,...data,syncPoint:{version:remote.version,data:structuredClone(data)}},{incoming:true,checkpoint:true});
+    render();
+  }
+});
 
 window.addEventListener('click', event => {
   if (!event.target.closest('.title-menu')) root.querySelector('.title-menu')?.removeAttribute('open');

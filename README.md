@@ -1,3 +1,28 @@
+# Meal Planner 2.0
+
+Apri [Meal Planner](https://matcolombo.github.io/mealPlanCalendar/). Il menu nel titolo dà accesso al calendario, alla spesa e al ricettario.
+
+## Accesso alla famiglia
+
+1. Apri **Meal Planner → Famiglia e accesso**. Inserisci un nome utente e una password di almeno 12 caratteri. Salvali nel gestore password. Non è disponibile il recupero via email.
+2. Per registrarti, espandi **Prima volta? Registrati con invito**, inserisci il codice privato e il tuo nome visibile, poi scegli **Crea account**. Per gli accessi successivi usa **Accedi**.
+3. Il proprietario può generare inviti monouso per membri o lettori. Scadono dopo 72 ore. Comunica il codice in privato. Chi ha già un account può usare **Entra in famiglia**.
+4. Il calendario locale resta separato. Per condividere un piano usa **Importa** nel calendario della famiglia. Controlla prima eventuali informazioni personali nelle note. Le preferenze di origine vengono escluse.
+
+## Piani e sincronizzazione
+
+**Genera prossimo piano** prepara istruzioni da copiare o scaricare per la chat. Lo storico dei titoli è facoltativo. Ogni pasto richiede kcal, proteine, carboidrati e grassi per persona. I vecchi file incompleti restano utilizzabili in locale. Per il calendario condiviso usa **Correggi con IA** prima di importare.
+
+Il segno ✓ indica che le modifiche sono sincronizzate. ↻ indica modifiche in corso. Apri il menu della famiglia se compare !. In caso di conflitto salva una copia prima di caricare la versione condivisa. La copia offline resta nel profilo del browser anche dopo la disconnessione. Usa dispositivi fidati.
+
+## Sviluppo
+
+Node 24. Esegui `npm ci`, `npm run check`, `npm test`, `npm run build` e `npm run verify:build`. Per il server locale usa `npm run dev`. Il ramo main pubblica tramite GitHub Pages dopo i controlli. Consulta [le note del backend](supabase/README.md).
+
+---
+
+## Documentazione storica 1.x
+
 # Project Meal Planner
 
 **Versione 1.2.0 - spesa filtrabile, categorie, schede compatte e navigazione essenziale.**

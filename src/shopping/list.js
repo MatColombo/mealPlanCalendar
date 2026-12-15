@@ -7,6 +7,31 @@ import { addDays } from '../data/dates.js';
 import { getShoppingEntries, getShoppingItems } from '../data/session.js';
 import { cloneStateSnapshot, timestampFor } from '../data/state.js';
 
+function activeItems(state) {
+  return state.shopping.baseline ?? getShoppingItems(state);
+}
+
+export function shoppingDifferences(state) {
+  const previous = state.shopping.baseline;
+  if (!Array.isArray(previous)) return [];
+  const old = new Map(previous.map(row=>[row.key,row]));
+  const current = new Map(getShoppingItems(state).map(row=>[row.key,row]));
+  const changes = [];
+  for (const key of new Set([...old.keys(),...current.keys()])) {
+    const row = current.get(key) ?? old.get(key);
+    const delta = (current.get(key)?.quantity ?? 0) - (old.get(key)?.quantity ?? 0);
+    if (Math.abs(delta)>1e-8) changes.push({name:row.name,unit:row.unit,delta});
+  }
+  return changes;
+}
+
+export function acceptRequirements(state, {now}={}) {
+  const next=cloneStateSnapshot(state);
+  next.shopping.baseline=getShoppingItems(next);
+  next.shopping.modifiedAt=next.meta.updatedAt=timestampFor(now);
+  return reconcileSnapshot(next,next.meta.updatedAt);
+}
+
 function shoppingError(code, message) {
   return Object.assign(new Error(message), { code });
 }
@@ -56,7 +81,7 @@ function checkStatus(row, saved) {
  * Counts include manual entries; reopenedCount concerns generated rows only.
  */
 export function getShoppingList(state) {
-  const rows = getShoppingItems(state).map(row => ({
+  const rows = activeItems(state).map(row => ({
     ...row,
     ...checkStatus(row, savedCheck(state, row.key)),
   }));
@@ -96,7 +121,7 @@ function updateCheck(state, key, saved, { checked, reopened }, timestamp) {
 }
 
 function reconcileSnapshot(state, timestamp) {
-  const rows = new Map(getShoppingItems(state).map(row => [row.key, row]));
+  const rows = new Map(activeItems(state).map(row => [row.key, row]));
   for (const [key, saved] of Object.entries(state.shopping.checked)) {
     const row = rows.get(key);
     const status = checkStatus(row, saved);
@@ -137,6 +162,7 @@ export function setShoppingRange(state, range, { now } = {}) {
       updateCheck(next, key, saved, { checked: false, reopened: false }, timestamp);
     }
   }
+  if (next.shopping.baseline) next.shopping.baseline=getShoppingItems(next);
   reconcileSnapshot(next, timestamp);
   next.shopping.modifiedAt = next.meta.updatedAt = timestamp;
   return next;
@@ -150,6 +176,7 @@ export function setShoppingMode(state, mode, { now } = {}) {
   const next = cloneStateSnapshot(state);
   const timestamp = timestampFor(now);
   next.shopping.mode = mode;
+  if (next.shopping.baseline) next.shopping.baseline=getShoppingItems(next);
   reconcileSnapshot(next, timestamp);
   next.shopping.modifiedAt = next.meta.updatedAt = timestamp;
   return next;
@@ -158,7 +185,7 @@ export function setShoppingMode(state, mode, { now } = {}) {
 /** An explicit check/uncheck adopts today's requirement and clears any automatic badge. */
 export function setShoppingItemChecked(state, key, checked, { now } = {}) {
   assertChecked(checked);
-  const row = getShoppingItems(state).find(item => item.key === key);
+  const row = activeItems(state).find(item => item.key === key);
   if (!row) throw shoppingError('SHOPPING_ITEM_NOT_FOUND', 'The generated shopping item is no longer in this period.');
   const next = cloneStateSnapshot(state);
   const timestamp = timestampFor(now);
@@ -241,6 +268,7 @@ export function setShoppingExcludedMealTypes(state, types, { now } = {}) {
   const next = cloneStateSnapshot(state);
   const timestamp = timestampFor(now);
   next.shopping.excludedMealTypes = ['breakfast', 'snack'].filter(type => types.includes(type));
+  if (next.shopping.baseline) next.shopping.baseline=getShoppingItems(next);
   reconcileSnapshot(next, timestamp);
   next.shopping.modifiedAt = next.meta.updatedAt = timestamp;
   return next;
@@ -260,6 +288,8 @@ export function renewList(state, range, carry = true, { now } = {}) {
     ? [{ ...snapshot, archivedAt: stamp }, ...previous].slice(0, 3) : previous;
   shopping.manualItems = carry ? snapshot.manualItems.filter(item => !item.checked).map(item => ({...item})) : [];
   shopping.checked = {};
+  shopping.listId = crypto.randomUUID();
+  shopping.baseline=getShoppingItems(next);
   shopping.modifiedAt = next.meta.updatedAt = stamp;
   return next;
 }

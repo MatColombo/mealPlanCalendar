@@ -6,9 +6,13 @@ declare
   meal uuid:=gen_random_uuid(); active uuid:=gen_random_uuid();
   n int;
 begin
-  insert into auth.users(id) values(m),(v);
   insert into public.households(id,name) values(a,'test A'),(b,'test B');
-  insert into public.household_members values(a,m,'member','M'),(a,v,'viewer','V');
+  insert into private.invitations(token_hash,household_id,role,expires_at)
+    values(extensions.digest(m::text,'sha256'),a,'member',now()+interval '1 hour'),
+      (extensions.digest(v::text,'sha256'),a,'viewer',now()+interval '1 hour');
+  insert into auth.users(id,email,raw_app_meta_data,raw_user_meta_data)
+    select id,id::text||'@account.mealplanner.invalid','{"planner_registration":"invite"}',
+      jsonb_build_object('planner_ticket',public.registration_ticket(id::text),'alias','test') from unnest(array[m,v]) id;
   insert into public.calendar_meals(household_id,id,meal_date,section,title,ingredients)
     values(a,meal,current_date,'lunch','A','[]'),(b,gen_random_uuid(),current_date,'lunch','B','[]');
   insert into public.shopping_lists(household_id,starts_on,ends_on,archived_at)
