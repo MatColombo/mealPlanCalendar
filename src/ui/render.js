@@ -1,3 +1,5 @@
+import { isStale } from '../shopping/list.js';
+import { nutritionIssues } from '../data/planning.js';
 import { t, getMessages, formatDate, formatNumber, formatTime, formatAmount, formatShoppingAmount, codeLabel, planLanguageLabel } from './i18n.js';
 import { escape, attributes, button, iconButton, emptyState, nutritionSummary, mealCard, ingredientList, peopleControl, externalMealInfo } from './components.js';
 import { icon, foodArt } from './icons.js';
@@ -116,8 +118,22 @@ function localeSelect(language, id) {
   return `<label class="visually-hidden" for="${id}">${escape(t(language, 'settings.language'))}</label><select id="${id}" data-control="language" aria-label="${escape(t(language, 'settings.language'))}">${['it', 'en'].map(value => `<option value="${value}"${value === language ? ' selected' : ''}>${value.toUpperCase()} · ${escape(t(language, 'languages.' + value))}</option>`).join('')}</select>`;
 }
 
-function navigation(language, view, mobile = false) {
-  return `<nav class="${mobile ? 'bottom-nav' : 'desktop-nav'}" aria-label="${escape(t(language, 'nav.primary'))}">${primaryViews.map(([route, glyph]) => `<a href="#${route}" class="nav-pill${route === view ? ' is-active' : ''}" data-action="navigate" data-view="${route}"${route === view ? ' aria-current="page"' : ''}>${icon(glyph)}<span>${escape(t(language, 'nav.' + route))}</span></a>`).join('')}</nav>`;
+function navigation(language, view) {
+  const links = [...primaryViews.slice(1), toolViews[0]].map(([route, glyph]) =>
+    `<a href="#${route}" class="nav-pill" data-action="navigate" data-view="${route}"${route === view ? ' aria-current="page"' : ''}>${icon(glyph)}${escape(t(language, 'nav.' + route))}</a>`).join('');
+  return `<details class="title-menu"><summary class="brand">${icon('leaf')} ${escape(t(language, 'app.name'))} ⌄</summary>
+    <nav class="planner-nav" aria-label="${escape(t(language,'nav.primary'))}">${links}
+    <button class="nav-pill" data-action="generate-plan">${icon('sparkle')} ${language === 'it' ? 'Genera prossimo piano' : 'Generate next diet'}</button></nav></details>`;
+}
+
+function calendarTools(model, language) {
+  const date = model.state.ui.selectedDate || model.today;
+  return `<div class="date-tools">
+    ${date !== model.today ? button(t(language,'calendar.today'), {action:'go-today',variant:'ghost'}) : ''}
+    ${iconButton('chevronLeft', t(language,'calendar.previousWeek'),{action:'step-day',attrs:{'data-offset':-7}})}
+    <label>${escape(formatDate(date, language, {weekday:undefined,day:undefined,month:'short'}))}
+    <input type="date" id="selected-date" data-control="selected-date" aria-label="${escape(t(language,'calendar.jumpDate'))}" value="${escape(date)}"></label>
+    ${iconButton('chevronRight', t(language,'calendar.nextWeek'),{action:'step-day',attrs:{'data-offset':7}})}</div>`;
 }
 
 function pageIntro(language, view) {
@@ -170,7 +186,7 @@ function calendarView(model) {
   const language = model.state.settings.uiLanguage;
   const date = model.state.ui.selectedDate || model.today;
   const week = weekDates(date, model.state.settings.weekStartsOn);
-  return `${pageIntro(language, 'calendar', { illustrated: false })}<div class="calendar-layout"><aside class="calendar-rail" aria-label="${escape(t(language, 'calendar.selectDay'))}"><div class="month-navigation">${iconButton('chevronLeft', t(language, 'calendar.previousWeek'), { action: 'step-day', attrs: { 'data-offset': -7 } })}<strong>${escape(formatDate(date, language, { weekday: undefined, day: undefined, month: 'short' }))}</strong>${iconButton('chevronRight', t(language, 'calendar.nextWeek'), { action: 'step-day', attrs: { 'data-offset': 7 } })}</div><div class="calendar-grid" aria-label="${escape(t(language, 'calendar.browseDays'))}">${week.map(day => dateButton(model, day, language)).join('')}</div><div class="mobile-date-strip" aria-label="${escape(t(language, 'calendar.browseDays'))}">${week.map(day => dateButton(model, day, language, true)).join('')}</div><div class="calendar-jump field"><label for="selected-date">${escape(t(language, 'calendar.jumpDate'))}</label><input id="selected-date" type="date" data-control="selected-date" value="${escape(date)}"></div><p class="calendar-legend"><span class="day-dot has-meals" aria-hidden="true"></span>${escape(t(language, 'calendar.legend'))}</p></aside><div class="calendar-content">${dayContent(model, date, { calendar: true })}</div></div>`;
+  return `${pageIntro(language, 'calendar', { illustrated: false })}<div class="calendar-layout"><aside class="calendar-rail" aria-label="${escape(t(language, 'calendar.selectDay'))}"><div class="mobile-date-strip" aria-label="${escape(t(language, 'calendar.browseDays'))}">${week.map(day => dateButton(model, day, language, true)).join('')}</div></aside><div class="calendar-content">${dayContent(model, date, { calendar: true })}</div></div>`;
 }
 
 function shoppingFilters(model, language) {
@@ -240,6 +256,36 @@ function shoppingToolbar(model, language, presentation) {
   return `<div class="shopping-toolbar shopping-toolbar-compact"><p role="status">${escape(t(language, 'shopping.progress', { checked: summary.checkedCount, total: summary.totalCount }))}</p><div class="shopping-export-actions">${iconButton('file', t(language, 'shopping.copy'), { action: 'copy-shopping', attrs: { disabled: unavailable } })}${iconButton('download', t(language, 'shopping.download'), { action: 'download-shopping', attrs: { disabled: unavailable } })}</div></div>`;
 }
 
+function categoryRows(items, language, state) {
+  const rows = [[], []];
+  items.forEach((item, index) => {
+    const done = item.isManual ? item.checked : isShoppingChecked(item, state);
+    rows[done ? 1 : 0].push(shoppingRow(item, language, state, index, {manual:Boolean(item.isManual)}));
+  });
+  const label = language === 'it' ? 'Acquistati' : 'Purchased';
+  return rows[0].join('') + (rows[1].length ? '<li class="purchased-heading">' + label + '</li>' + rows[1].join('') : '');
+}
+
+function shoppingTools(model, language) {
+  const shopping = model.state.shopping;
+  const it = language === 'it';
+  const archives = Array.isArray(shopping.archives) ? shopping.archives.slice(0,3) : [];
+  const archive = archives.map(list => {
+    if (!Array.isArray(list?.rows) || !Array.isArray(list.manualItems)) return '';
+    return `<details><summary>${escape(list.range?.startDate || list.archivedAt)} · ${escape(list.checkedCount)}/${escape(list.totalCount)}</summary>
+      ${[...list.rows,...list.manualItems].filter(Boolean).map(row=>`<p>${row.checked ? '☑' : '☐'} ${escape(row.name)} · ${escape(row.quantity ?? '—')} ${escape(row.unit || '')}</p>`).join('')}</details>`;
+  }).join('');
+  return `${isStale(shopping) ? `<p class="notice" role="status">${it ? 'Nessuna modifica da oltre 8 ore. Verifica la lista.' : 'No changes for over 8 hours. This list may be out of date.'}</p>` : ''}
+    <details class="list-tools"><summary>${it ? 'Nuova lista e archivio' : 'New list and history'}</summary>
+    <form class="panel" data-form="renew-list">
+    <label>${it ? 'Dal' : 'From'}<input type="date" name="from" required value="${escape(model.today)}"></label>
+    <label>${it ? 'Al' : 'Through'}<input type="date" name="until" required value="${addDays(model.today,6)}"></label>
+    <label><input type="checkbox" name="carry" checked> ${it ? 'Mantieni gli extra non acquistati' : 'Carry over unpurchased extras'}</label>
+    <p>${it ? 'Conserva le ultime tre liste.' : 'Keeps the last three lists.'}</p>
+    <button type="button" class="button primary" data-action="renew-list">${it ? 'Archivia e crea' : 'Archive and create'}</button>
+    </form>${archive}</details>`;
+}
+
 function shoppingView(model) {
   const language = model.state.settings.uiLanguage;
   const { startDate, endDate } = model.state.shopping.range;
@@ -249,9 +295,9 @@ function shoppingView(model) {
   const manual = model.state.shopping.manualItems;
   // Manual rows share category pages visually; quantities and check state stay independent.
   const combined = groupShoppingItems([...items, ...manual.map(item => ({ ...item, isManual: true }))], language);
-  const pages = combined.map((group, groupIndex) => `<section class="shopping-group category-page" id="shopping-category-${groupIndex}" data-category="${escape(group.category)}"><h3>${icon(group.category === 'produce' ? 'leaf' : group.category === 'pantry' ? 'basket' : 'bowl')}${escape(group.label)}<span>${group.items.length}</span></h3><ul class="shopping-items category-items" data-scroll-memory="category:${escape(group.category)}" tabindex="0" aria-label="${escape(group.label)}">${group.items.map((item, index) => shoppingRow(item, language, model.state, index, { manual: Boolean(item.isManual) })).join('')}</ul></section>`).join('');
+  const pages = combined.map((group, groupIndex) => `<section class="shopping-group category-page" id="shopping-category-${groupIndex}" data-category="${escape(group.category)}"><h3>${icon(group.category === 'produce' ? 'leaf' : group.category === 'pantry' ? 'basket' : 'bowl')}${escape(group.label)}<span>${group.items.length}</span></h3><ul class="shopping-items category-items" data-scroll-memory="category:${escape(group.category)}" tabindex="0" aria-label="${escape(group.label)}">${categoryRows(group.items, language, model.state)}</ul></section>`).join('');
   const list = error ? `<section class="panel shopping-error" role="alert"><h2>${escape(t(language, 'shopping.calculationErrorTitle'))}</h2><p>${escape(t(language, error))}</p></section>` : combined.length ? `<div class="category-navigation"><div class="category-tabs" data-scroll-memory="category-tabs" aria-label="${escape(t(language, 'shopping.category'))}">${combined.map((group,index) => `<button type="button" class="category-tab" data-action="scroll-category" data-category-index="${index}" aria-controls="shopping-category-${index}">${escape(group.label)} <small>${group.items.length}</small></button>`).join('')}</div><div class="scroll-buttons">${iconButton('chevronLeft', t(language, 'compact.previousCategory'), { action: 'scroll-section', attrs: { 'data-scroller': 'shopping-categories', 'data-direction': -1 } })}${iconButton('chevronRight', t(language, 'compact.nextCategory'), { action: 'scroll-section', attrs: { 'data-scroller': 'shopping-categories', 'data-direction': 1 } })}</div></div><div class="shopping-category-carousel" id="shopping-categories" data-scroll-memory="shopping-categories" tabindex="0" role="region" aria-label="${escape(t(language, 'compact.categoryScroll'))}">${pages}</div>` : emptyState(language, { title: 'shopping.emptyTitle', body: !startDate || !endDate ? 'shopping.noRange' : 'shopping.empty', action: false, illustration: 'snack' });
-  return `${pageIntro(language, 'shopping')}${shoppingFilters(model, language)}${shoppingToolbar(model, language, presentation)}<div class="shopping-content"><section class="shopping-list-panel">${summary.reopenedCount ? `<p class="shopping-reopened-summary" role="status">${escape(t(language, 'shopping.reopenedSummary', { count: summary.reopenedCount }))}</p>` : ''}${list}</section><details class="manual-add" data-open-memory="manual-add"><summary>${icon('plus')}${escape(t(language, 'compact.addManual'))}</summary>${manualItems(model, language)}</details></div>`;
+  return `${pageIntro(language, 'shopping')}${shoppingTools(model,language)}${startDate && endDate ? `<details data-open-memory="list-options"><summary>${escape(startDate)} – ${escape(endDate)} · ${language === 'it' ? 'Opzioni' : 'Options'}</summary>${shoppingFilters(model, language)}</details>` : shoppingFilters(model,language)}${shoppingToolbar(model, language, presentation)}<div class="shopping-content"><section class="shopping-list-panel">${summary.reopenedCount ? `<p class="shopping-reopened-summary" role="status">${escape(t(language, 'shopping.reopenedSummary', { count: summary.reopenedCount }))}</p>` : ''}${list}</section><details class="manual-add" data-open-memory="manual-add"><summary>${icon('plus')}${escape(t(language, 'compact.addManual'))}</summary>${manualItems(model, language)}</details></div>`;
 }
 
 function planSummary(document, language) {
@@ -291,11 +337,18 @@ function importView(model) {
     preview = `<section class="panel import-error" role="alert">${icon('warning')}<h2>${escape(t(language, 'errors.invalidDiet'))}</h2><p>${escape(t(language, draft.error))}</p>${draft.fileName ? `<p class="muted">${escape(draft.fileName)}</p>` : ''}${button(t(language, 'import.cancel'), { action: 'cancel-import', variant: 'ghost' })}</section>`;
   } else if (draft?.document) {
     const document = draft.document, mapping = draft.preview;
-    const canImport = Boolean(mapping && !draft.error && draft.dateConfirmed
+    const issues = nutritionIssues(document);
+    const strict = Object.hasOwn(document, 'nutritionContract');
+    const canImport = Boolean(!((strict || !draft.allowLegacy) && issues.length) && mapping && !draft.error && draft.dateConfirmed
       && (!mapping.duplicate || draft.duplicateConfirmed) && !mapping.noOp && !writeBlocked(model));
     preview = `<section class="panel import-preview">
       ${draft.error ? `<p class="notice notice--error" role="alert">${icon('warning')}${escape(t(language, draft.error))}</p>` : ''}
       <p class="eyebrow">${escape(t(language, 'import.preview'))}</p>${planSummary(document, language)}
+      ${issues.length ? `<div class="overlap-warning" role="alert"><strong>${language === 'it' ? 'Valori nutrizionali mancanti o non validi' : 'Missing or invalid nutrition values'}</strong>
+      <p>${strict ? (language === 'it' ? 'Correggi prima di importare.' : 'Repair before importing.') : (language === 'it' ? 'Formato precedente. Puoi importare con valori incompleti.' : 'Legacy format. You may import incomplete values.')}</p>
+      <details><summary>${issues.length} · ${language === 'it' ? 'Dettagli' : 'Details'}</summary>${issues.map(issue=>'<p>'+escape(issue)+'</p>').join('')}</details>
+      ${strict ? '' : `<label><input type="checkbox" data-control="allow-legacy"${draft.allowLegacy ? ' checked' : ''}> ${language === 'it' ? 'Importa come piano precedente incompleto' : 'Import as an incomplete legacy plan'}</label>`}
+      ${button(language === 'it' ? 'Correggi con IA' : 'Repair with AI',{action:'repair-plan'})}</div>` : ''}
       <p class="muted small">${escape(t(language, 'import.perPerson'))}</p>
       <dl class="detail-pairs"><div><dt>${escape(t(language, 'import.file'))}</dt><dd>${escape(draft.fileName || '')}</dd></div><div><dt>${escape(t(language, 'import.suggestedDate'))}</dt><dd>${escape(formatDate(document.suggestedStartDate, language, { weekday: undefined }))}</dd></div></dl>
       <div class="field import-start-field"><label for="import-start">${escape(t(language, 'import.startDate'))}</label><input id="import-start" type="date" data-control="import-start" value="${escape(draft.startDate ?? document.suggestedStartDate)}" aria-describedby="import-date-hint" required><small id="import-date-hint">${escape(t(language, 'import.confirmDateHint'))}</small></div>
@@ -303,7 +356,7 @@ function importView(model) {
       <label class="confirmation-check" for="import-date-confirmed"><input type="checkbox" id="import-date-confirmed" data-control="import-date-confirmed"${draft.dateConfirmed ? ' checked' : ''}><span>${escape(t(language, 'import.confirmDate', { date: formatDate(mapping.startDate, language, { weekday: undefined }) }))}</span></label>
       <details class="mapping-details"><summary>${escape(t(language, 'import.mapping'))}</summary><table class="mapping-table"><thead><tr><th scope="col">${escape(t(language, 'import.originalDate'))}</th><th scope="col">${escape(t(language, 'import.assignedDate'))}</th></tr></thead><tbody>${mapping.dayMappings.map(day => `<tr><td>${escape(formatDate(day.sourceDate, language, { weekday: undefined, year: undefined }))}</td><td>${escape(formatDate(day.assignedDate, language, { weekday: undefined, year: undefined }))}</td></tr>`).join('')}</tbody></table></details>
       ${duplicatePreview(draft, language)}
-      ${mapping.overlaps.length && !mapping.noOp ? `<div class="overlap-warning" role="note"><h3>${icon('warning')}${escape(t(language, 'import.overlapTitle'))}</h3><p>${escape(t(language, 'import.overlapHint'))}</p><ul>${mapping.overlaps.map(date => `<li>${escape(formatDate(date, language, { year: undefined }))}</li>`).join('')}</ul></div>` : !mapping.noOp ? `<p class="ready-message">${icon('check')}${escape(t(language, 'import.ready'))}</p>` : ''}` : ''}
+      ${mapping.overlaps.length && !mapping.noOp ? `<div class="overlap-warning" role="note"><h3>${icon('warning')}${escape(t(language, 'import.overlapTitle'))}</h3><p>${escape(t(language, 'import.overlapHint'))}</p><ul>${mapping.overlaps.map(date => `<li>${escape(formatDate(date, language, { year: undefined }))}</li>`).join('')}</ul></div>` : !mapping.noOp && !issues.length ? `<p class="ready-message">${icon('check')}${escape(t(language, 'import.ready'))}</p>` : ''}` : ''}
       <div class="panel-actions">${button(t(language, 'import.confirm'), { action: 'confirm-import', iconName: 'calendar', variant: 'primary', attrs: { disabled: !canImport } })}${button(t(language, 'import.cancel'), { action: 'cancel-import', variant: 'ghost' })}</div>
     </section>`;
   }
@@ -482,5 +535,5 @@ export function renderApp(model) {
   let content = model.loading ? `<section class="panel loading-state" role="status"><span class="loading-art">${foodArt('lunch')}</span><h1 id="page-title" tabindex="-1">${escape(t(language, 'app.loading'))}</h1></section>` : renderers[view](model);
   if (model.error) content = `<div class="notice notice--error" role="alert">${icon('warning')}<p>${escape(t(language, model.error))}</p></div>` + content;
   const notice = model.notice && !model.dialog ? `<div class="notice notice--${model.notice.type === 'error' ? 'error' : 'success'}" role="${model.notice.type === 'error' ? 'alert' : 'status'}">${icon(model.notice.type === 'error' ? 'warning' : 'check')}<p>${escape(t(language, model.notice.key, model.notice.params || {}))}</p>${['notices.imported', 'notices.importedOne'].includes(model.notice.key) ? undoButton(model, language) : ''}${iconButton('close', t(language, 'notices.dismiss'), { action: 'dismiss-notice' })}</div>` : '';
-  return `<a class="skip-link" href="#main">${escape(t(language, 'app.skip'))}</a><div class="app-shell"><header class="app-header compact-header"><a class="brand" href="#today" data-action="navigate" data-view="today"><span class="brand-mark">${icon('leaf')}</span><span>${escape(t(language, 'app.name'))}</span></a>${navigation(language, view)}</header>${storageFailed(model) ? storageBanner(model) : `<span class="visually-hidden" role="status">${escape(t(language, 'storage.' + storageStatus(model)))}</span>`}<div class="pwa-status-slot" data-pwa-status role="status" aria-live="polite">${renderPwaStatus(model)}</div><main id="main" class="app-main" tabindex="-1">${notice}<div class="view-content" data-view="${view}">${content}</div></main>${navigation(language, view, true)}</div>${model.dialog ? model.dialog.kind === 'meal' ? mealDialog(model) : model.dialog.kind === 'recipe' ? recipeDialog(model) : model.dialog.kind === 'shopping-copy' ? shoppingCopyDialog(model) : model.dialog.kind === 'app-update' ? appUpdateDialog(model) : model.dialog.kind === 'meal-swap' ? mealSwapDialog(model) : confirmationDialog(model) : ''}`;
+  return `<a class="skip-link" href="#main">${escape(t(language, 'app.skip'))}</a><div class="app-shell"><header class="app-header compact-header">${navigation(language, view)}${view === "calendar" ? calendarTools(model, language) : ""}</header>${storageFailed(model) ? storageBanner(model) : `<span class="visually-hidden" role="status">${escape(t(language, 'storage.' + storageStatus(model)))}</span>`}<div class="pwa-status-slot" data-pwa-status role="status" aria-live="polite">${renderPwaStatus(model)}</div><main id="main" class="app-main" tabindex="-1">${notice}<div class="view-content" data-view="${view}">${content}</div></main></div>${model.dialog ? model.dialog.kind === 'meal' ? mealDialog(model) : model.dialog.kind === 'recipe' ? recipeDialog(model) : model.dialog.kind === 'shopping-copy' ? shoppingCopyDialog(model) : model.dialog.kind === 'app-update' ? appUpdateDialog(model) : model.dialog.kind === 'meal-swap' ? mealSwapDialog(model) : confirmationDialog(model) : ''}`;
 }

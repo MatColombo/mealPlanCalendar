@@ -184,3 +184,47 @@
 .meal-macros > span:nth-child(n) {background:none}
 
 .today-meal-list.meal-list {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow:visible;margin:0;padding:0;max-width:820px}
+
+/* Single fixed reading line and a seven-day strip */
+@media screen {
+.app-shell .app-header.compact-header {position:sticky;top:0;z-index:40;background:#fbf8ef;display:flex;flex-wrap:nowrap;gap:3px;min-height:40px;padding:0}
+.title-menu {position:relative}
+.title-menu summary.brand {display:flex;align-items:center;gap:4px;cursor:pointer;font-size:clamp(14px,4vw,18px);list-style:none;min-height:38px;white-space:nowrap}
+.title-menu summary::-webkit-details-marker {display:none}
+.planner-nav {position:absolute;top:100%;left:0;display:grid;min-width:215px;padding:8px;background:#fffef8;border-radius:14px;box-shadow:0 6px 26px #18382930;max-height:75dvh;overflow:auto}
+.planner-nav .nav-pill {display:flex;justify-content:start;gap:10px;align-items:center;padding:10px;border:none;color:var(--ink);background:transparent}
+.planner-nav .nav-pill:is(:hover,[aria-current]) {background:#e5efdb}
+.date-tools {display:flex;align-items:center;font-size:13px;font-weight:700}
+.date-tools :is(.button,.icon-button) {min-height:34px;width:auto;padding:3px;font-size:12px}
+.date-tools label {position:relative;white-space:nowrap;cursor:pointer}
+.date-tools input {position:absolute;inset:0;opacity:0;width:100%;min-height:0;height:100%;padding:0}
+.date-tools input::-webkit-calendar-picker-indicator {position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.date-tools label:focus-within {outline:2px solid currentColor}
+.app-shell .app-main {padding-bottom:16px}
+[data-view="calendar"] .page-intro {position:absolute;clip-path:inset(50%);height:1px;overflow:hidden;padding:0}
+.calendar-layout {display:block;scroll-margin-top:40px}
+.calendar-layout .calendar-rail {position:sticky;top:40px;z-index:12;display:block;padding:0;margin:0 0 6px;border:0;border-radius:0}
+.calendar-rail .mobile-date-strip {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:0;overflow:visible}
+.calendar-rail .mobile-date-strip button.calendar-day {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;min-width:0;width:100%;min-height:40px;padding:1px;line-height:1;border-radius:10px}
+.calendar-day-number {font-size:16px;font-weight:700}
+.calendar-day-label {font-size:11px}
+.calendar-content .meal-carousel.meal-list {grid-auto-flow:row;grid-auto-columns:auto;overflow:visible;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))}
+.calendar-content .meal-scroll-heading,.calendar-content .meal-card-meta time {display:none}
+.calendar-content .meal-list .compact-meal {padding:8px;gap:6px}
+.calendar-content .compact-meal .meal-side .meal-art {display:none}
+.calendar-content .day-summary {order:4}
+.calendar-content .day-content {display:flex;flex-direction:column}
+.plan-sheet {width:min(94vw,500px);border:1px solid var(--line);border-radius:20px;background:#fbf8ef;color:var(--ink);max-height:90dvh;padding:20px}
+.plan-sheet::backdrop {background:#152e2459}
+.plan-sheet textarea,.plan-sheet pre {display:block;width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.plan-sheet input[type=number] {width:75px}
+.plan-sheet :is(label,summary) {font-size:14px}
+.plan-sheet details {margin:14px 0}
+@media(max-width:365px) {.title-menu .icon {display:none}.date-tools .icon {width:15px}}
+}
+
+.date-tools button.icon-button {height:36px;min-width:32px;min-height:32px;width:32px;border:0;background:transparent}
+.calendar-rail .mobile-date-strip button.calendar-day {height:40px}
+.list-tools,.list-tools form {margin-block:8px}
+.list-tools summary,[data-open-memory="list-options"] summary {cursor:pointer;font-size:14px;font-weight:650}
+.purchased-heading {font-size:12px;font-weight:700;color:var(--muted);padding-block:10px;border-top:1px solid var(--line)}

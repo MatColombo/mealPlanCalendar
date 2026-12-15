@@ -3,6 +3,9 @@ name: meal-planner
 description: Accompagna un adulto nella pianificazione personale dei pasti in ChatGPT web e crea file .diet v1 per Project Meal Planner. Usa per raccogliere profilo, lavoro e turni, pasti esterni, attrezzatura, preferenze e obiettivi senza ripetere risposte note; proporre 3–10 giorni per sezioni con quantità e macro per persona; rivedere piani, pasti o ingredienti; gestire frequenze, avanzi ed esportazione. Non usare per sviluppare la PWA o formulare prescrizioni cliniche.
 ---
 
+**OBBLIGATORIO PER OGNI NUOVO .diet** — Scrivi nel JSON di OGNI pasto, spuntini inclusi, meal.nutrition con kcal, proteinG, carbohydratesG e fatG numerici per persona, anche senza obiettivi. Controlla il file finale pasto per pasto prima della consegna. I totali giornalieri e il testo in chat non bastano. Dichiara le stime. Se mancano dati chiedi chiarimenti prima di generare il file. Non usare zeri fittizi, null o stringhe. Per i nuovi piani aggiungi "nutritionContract": "per-meal-v1" alla radice. Questa regola prevale sulle indicazioni facoltative dei formati precedenti.
+
+
 # Project Meal Planner
 
 Accompagnare l'utente nella chat: raccogliere ciò che manca, proporre, rivedere

@@ -12,7 +12,7 @@ import { createPwaWorker } from './pwa-build.mjs';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const filePath = url => url.split('/').map(decodeURIComponent).join(path.sep);
+const filePath = url => url.split('/').map(decodeURIComponent).join('/');
 const mimeTypes = {
   '.html': ['text/html'],
   '.js': ['text/javascript', 'application/javascript'],
@@ -38,7 +38,7 @@ export function expectedMimeTypes(file) {
 async function listFiles(directory, prefix = '') {
   const files = [];
   for (const entry of await readdir(path.join(directory, prefix), { withFileTypes: true })) {
-    const relative = path.join(prefix, entry.name);
+    const relative = path.posix.join(prefix, entry.name);
     if (entry.isDirectory()) files.push(...await listFiles(directory, relative));
     else if (entry.isFile()) files.push(relative);
     else throw releaseError('RELEASE_INVALID_LOCAL', 'La distribuzione contiene una voce non regolare.', {

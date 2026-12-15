@@ -1,5 +1,8 @@
 # Formato `.diet` — versione 1
 
+**OBBLIGATORIO PER OGNI NUOVO .diet** — Scrivi nel JSON di OGNI pasto, spuntini inclusi, meal.nutrition con kcal, proteinG, carbohydratesG e fatG numerici per persona, anche senza obiettivi. Controlla il file finale pasto per pasto prima della consegna. I totali giornalieri e il testo in chat non bastano. Dichiara le stime. Se mancano dati chiedi chiarimenti prima di generare il file. Non usare zeri fittizi, null o stringhe. Per i nuovi piani aggiungi "nutritionContract": "per-meal-v1" alla radice. Questa regola prevale sulle indicazioni facoltative dei formati precedenti.
+
+
 Un file `.diet` è un documento JSON UTF-8 che descrive un piano alimentare. Contiene pasti, ingredienti e quantità **per una persona e una porzione consumata**, insieme alle date proposte da ChatGPT. Le date effettivamente assegnate nell'app e le quantità aggiuntive per la spesa appartengono allo stato applicativo.
 
 Il contratto è descritto in [diet.schema.json](../schemas/diet.schema.json). Gli esempi completi sono [example-it.diet](../examples/example-it.diet) e [example-en.diet](../examples/example-en.diet). Sono dati fittizi, con giornate intenzionalmente parziali: illustrano il formato e non rappresentano proposte nutrizionali verificate.

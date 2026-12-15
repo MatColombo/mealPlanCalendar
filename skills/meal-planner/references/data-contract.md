@@ -1,5 +1,8 @@
 # Contratto operativo `.diet` v1
 
+**OBBLIGATORIO PER OGNI NUOVO .diet** — Scrivi nel JSON di OGNI pasto, spuntini inclusi, meal.nutrition con kcal, proteinG, carbohydratesG e fatG numerici per persona, anche senza obiettivi. Controlla il file finale pasto per pasto prima della consegna. I totali giornalieri e il testo in chat non bastano. Dichiara le stime. Se mancano dati chiedi chiarimenti prima di generare il file. Non usare zeri fittizi, null o stringhe. Per i nuovi piani aggiungi "nutritionContract": "per-meal-v1" alla radice. Questa regola prevale sulle indicazioni facoltative dei formati precedenti.
+
+
 Riferimento autonomo della skill, sincronizzato con `docs/DIET_FORMAT.md` e
 `schemas/diet.schema.json` del progetto. Le estensioni dell'app 1.1 restano
 facoltative e compatibili con `schemaVersion: 1`.

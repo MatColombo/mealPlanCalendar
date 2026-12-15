@@ -1,5 +1,8 @@
 # Meal Planner — guida operativa per ChatGPT web
 
+**OBBLIGATORIO PER OGNI NUOVO .diet** — Scrivi nel JSON di OGNI pasto, spuntini inclusi, meal.nutrition con kcal, proteinG, carbohydratesG e fatG numerici per persona, anche senza obiettivi. Controlla il file finale pasto per pasto prima della consegna. I totali giornalieri e il testo in chat non bastano. Dichiara le stime. Se mancano dati chiedi chiarimenti prima di generare il file. Non usare zeri fittizi, null o stringhe. Per i nuovi piani aggiungi "nutritionContract": "per-meal-v1" alla radice. Questa regola prevale sulle indicazioni facoltative dei formati precedenti.
+
+
 Questa guida permette di creare, rivedere ed esportare un piano `.diet` nella chat web anche senza una skill installata. Contiene la procedura operativa completa da seguire insieme al contratto dei dati.
 
 **Aggiornamento 1.1:** intervista completa, giornate lavorative classificate, pasti esterni, macro espliciti e proposta per sezioni. La skill è aggiornata nei sorgenti del progetto; questo non installa automaticamente una skill nel catalogo di ChatGPT. Il percorso con i tre allegati funziona indipendentemente da un'installazione nativa. Lo stato storico dell'installazione è documentato in [PHASE_2_DELIVERY.md](PHASE_2_DELIVERY.md).

@@ -1,3 +1,5 @@
+import { showPlanner } from './ui/planning.js';
+import { nutritionIssues } from './data/planning.js';
 import { readDietDocument } from './data/diet.js';
 import { createAppState, cloneStateSnapshot } from './data/state.js';
 import { createBackup, readBackup } from './data/backup.js';
@@ -10,7 +12,7 @@ import { resolveNavigation, resolveRoute, getSelectedCalendarDate } from './data
 import { createIndexedDBRepository, readStoredBackup } from './persistence/indexeddb.js';
 import { loadCompatibleState } from './persistence/migrations.js';
 import { commitCandidate } from './persistence/commit.js';
-import { getShoppingList, setShoppingRange, setShoppingMode, setShoppingItemChecked, setShoppingExcludedMealTypes,
+import { renewList, getShoppingList, setShoppingRange, setShoppingMode, setShoppingItemChecked, setShoppingExcludedMealTypes,
   addManualItem, setManualItemChecked, removeManualItem } from './shopping/list.js';
 import { renderApp, renderMealMoveFeedback, renderPwaStatus, renderPwaSettings } from './ui/render.js';
 import { t, formatDate } from './ui/i18n.js';
@@ -207,7 +209,7 @@ function focusLocator(element = document.activeElement) {
 /** Navigation and previews remain usable when the saved archive is read-only. */
 function lockUnavailableEdits() {
   const cannotWrite = model.storage.status !== 'ready';
-  const mutations = new Set(['change-servings', 'confirm-import', 'request-restore',
+  const mutations = new Set(['renew-list', 'change-servings', 'confirm-import', 'request-restore',
     'clear-session', 'reset-demo', 'confirm-action', 'undo-last-import', 'remove-manual',
     'toggle-meal-hidden', 'confirm-meal-swap']);
   const savedControls = new Set(['language', 'reduced-motion', 'week-starts',
@@ -543,6 +545,7 @@ async function applyImport(overwrite = false) {
   const routeAtStart = routeRevision;
   const draft = model.importDraft;
   if (!draft?.document || draft.error) return;
+  if ((Object.hasOwn(draft.document, 'nutritionContract') || !draft.allowLegacy) && nutritionIssues(draft.document).length) return;
   const result = prepareImport(model.state, draft.document, {
     startDate: draft.startDate, fileName: draft.fileName,
     dateConfirmed: draft.dateConfirmed, duplicateConfirmed: draft.duplicateConfirmed, overwrite,
@@ -597,6 +600,7 @@ async function reconnectStorage({ initial = false } = {}) {
       hasStoredState: loaded !== null, recoveryAvailable: recovery !== null,
       rawBackupAvailable: false,
     };
+    if (initial && (!location.hash || location.hash === '#today')) history.replaceState(null, '', '#calendar/' + model.today);
     readRoute();
     resetExportSelection();
     refreshImportPreview({ resetConfirmation: true });
@@ -793,7 +797,16 @@ root.addEventListener('click', async (event) => {
   const actionContext = { route: routeRevision, dialog: model.dialog };
   if (mutationActions.has(action) && model.storage.status !== 'ready') return;
   try {
-    if (action === 'open-update') {
+    if (action === 'renew-list') {
+      const form = control.closest('form');
+      if (!form.reportValidity()) return;
+      const range = {startDate:form.elements.from.value, endDate:form.elements.until.value};
+      await saveCandidate(renewList(model.state, range, form.elements.carry.checked));
+      render({top:true});
+    } else if (action === 'generate-plan' || action === 'repair-plan') {
+      root.querySelector('.title-menu')?.removeAttribute('open');
+      await showPlanner(model, downloadContent, action === 'repair-plan');
+    } else if (action === 'open-update') {
       if (model.pwa.updateAvailable) openDialog({ kind: 'app-update' });
     } else if (action === 'apply-app-update') {
       await applyAppUpdate();
@@ -952,7 +965,7 @@ root.addEventListener('click', async (event) => {
 });
 
 const transientControls = new Set(['selected-date', 'diet-file', 'backup-file',
-  'import-start', 'import-date-confirmed', 'import-duplicate-confirmed',
+  'import-start', 'allow-legacy', 'import-date-confirmed', 'import-duplicate-confirmed',
   'export-source', 'export-start', 'export-end', 'swap-date']);
 
 root.addEventListener('change', async (event) => {
@@ -1000,6 +1013,10 @@ root.addEventListener('change', async (event) => {
         model.importDraft.startDate = control.value;
         refreshImportPreview({ resetConfirmation: true });
       }
+      render(); return;
+    }
+    if (name === 'allow-legacy') {
+      if (model.importDraft) model.importDraft.allowLegacy = control.checked;
       render(); return;
     }
     if (name === 'import-date-confirmed' || name === 'import-duplicate-confirmed') {
@@ -1171,3 +1188,10 @@ render();
 // IndexedDB. No network result is required to open or edit the local archive.
 void pwa.start();
 await reconnectStorage({ initial: true });
+
+window.addEventListener('click', event => {
+  if (!event.target.closest('.title-menu')) root.querySelector('.title-menu')?.removeAttribute('open');
+});
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape') root.querySelector('.title-menu')?.removeAttribute('open');
+});

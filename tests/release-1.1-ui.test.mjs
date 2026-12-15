@@ -45,13 +45,13 @@ function daySummary(html) {
 test('recipe book has localized toolbar and mobile navigation shortcuts', () => {
   for (const [language, label] of [['it', 'Ricettario'], ['en', 'Recipes']]) {
     const html = renderApp(fixture({ language, view: 'recipes' }));
-    const toolbar = html.match(/<nav class="desktop-nav"[\s\S]*?<\/nav>/u)?.[0];
+    const toolbar = html.match(/<nav class="planner-nav"[\s\S]*?<\/nav>/u)?.[0];
     const mobile = html.match(/<nav class="bottom-nav"[\s\S]*?<\/nav>/u)?.[0];
-    assert.ok(toolbar && mobile);
+    assert.ok(toolbar);
+    assert.equal(mobile, undefined);
     assert.match(toolbar, /href="#recipes"[^>]*aria-current="page"/u);
-    assert.match(mobile, /href="#recipes"[^>]*aria-current="page"/u);
     assert.ok(toolbar.includes(label));
-    assert.ok(mobile.includes(label));
+    assert.match(toolbar, /generate-plan/);
   }
 });
 

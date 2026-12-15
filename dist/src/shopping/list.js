@@ -138,7 +138,7 @@ export function setShoppingRange(state, range, { now } = {}) {
     }
   }
   reconcileSnapshot(next, timestamp);
-  next.meta.updatedAt = timestamp;
+  next.shopping.modifiedAt = next.meta.updatedAt = timestamp;
   return next;
 }
 
@@ -151,7 +151,7 @@ export function setShoppingMode(state, mode, { now } = {}) {
   const timestamp = timestampFor(now);
   next.shopping.mode = mode;
   reconcileSnapshot(next, timestamp);
-  next.meta.updatedAt = timestamp;
+  next.shopping.modifiedAt = next.meta.updatedAt = timestamp;
   return next;
 }
 
@@ -167,7 +167,7 @@ export function setShoppingItemChecked(state, key, checked, { now } = {}) {
   };
   delete updated.reopened;
   writeCheck(next, key, updated);
-  next.meta.updatedAt = timestamp;
+  next.shopping.modifiedAt = next.meta.updatedAt = timestamp;
   return next;
 }
 
@@ -206,7 +206,7 @@ export function addManualItem(state, item, { itemId, now } = {}) {
   if (added.category === undefined) delete added.category;
   if (added.unit === undefined) added.unit = 'unit';
   next.shopping.manualItems.push(added);
-  next.meta.updatedAt = timestampFor(now);
+  next.shopping.modifiedAt = next.meta.updatedAt = timestampFor(now);
   return next;
 }
 
@@ -221,7 +221,7 @@ export function setManualItemChecked(state, itemId, checked, { now } = {}) {
   requireManualItem(state, itemId);
   const next = cloneStateSnapshot(state);
   requireManualItem(next, itemId).checked = checked;
-  next.meta.updatedAt = timestampFor(now);
+  next.shopping.modifiedAt = next.meta.updatedAt = timestampFor(now);
   return next;
 }
 
@@ -229,7 +229,7 @@ export function removeManualItem(state, itemId, { now } = {}) {
   requireManualItem(state, itemId);
   const next = cloneStateSnapshot(state);
   next.shopping.manualItems = next.shopping.manualItems.filter(item => item.itemId !== itemId);
-  next.meta.updatedAt = timestampFor(now);
+  next.shopping.modifiedAt = next.meta.updatedAt = timestampFor(now);
   return next;
 }
 
@@ -242,6 +242,24 @@ export function setShoppingExcludedMealTypes(state, types, { now } = {}) {
   const timestamp = timestampFor(now);
   next.shopping.excludedMealTypes = ['breakfast', 'snack'].filter(type => types.includes(type));
   reconcileSnapshot(next, timestamp);
-  next.meta.updatedAt = timestamp;
+  next.shopping.modifiedAt = next.meta.updatedAt = timestamp;
+  return next;
+}
+
+export function isStale(shopping, now = Date.now()) {
+  return typeof shopping.modifiedAt === 'string' && now - Date.parse(shopping.modifiedAt) > 8 * 3600000;
+}
+
+export function renewList(state, range, carry = true, { now } = {}) {
+  const snapshot = getShoppingList(state);
+  const stamp = timestampFor(now);
+  const next = setShoppingRange(state, range, { now: stamp });
+  const shopping = next.shopping;
+  const previous = Array.isArray(shopping.archives) ? shopping.archives : [];
+  shopping.archives = snapshot.totalCount
+    ? [{ ...snapshot, archivedAt: stamp }, ...previous].slice(0, 3) : previous;
+  shopping.manualItems = carry ? snapshot.manualItems.filter(item => !item.checked).map(item => ({...item})) : [];
+  shopping.checked = {};
+  shopping.modifiedAt = next.meta.updatedAt = stamp;
   return next;
 }

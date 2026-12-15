@@ -154,7 +154,7 @@ test('unassigned recipes do not invent ingredient dates; multiword ingredient se
   assert.equal(searchRecipes(multi,{query:'verde fagiolo',searchIn:'ingredients'},TODAY).length,0);
 });
 
-test('ingredient sections precede recipes; toolbar contains settings and header excludes import/export', () => {
+test('ingredient sections precede recipes; toolbar contains settings and header includes import', () => {
   const state=fixture(),model=modelFor(state); model.recipeFilters={query:'mela',searchIn:'ingredients'};
   const results=renderRecipeResults(model);
   assert.ok(results.indexOf('ingredient-search-results')<results.indexOf('recipe-search-results'));
@@ -162,7 +162,7 @@ test('ingredient sections precede recipes; toolbar contains settings and header 
   assert.match(results,/Record l/);
   const html=renderApp(model), header=html.match(/<header[\s\S]*?<\/header>/)[0];
   assert.match(header,/data-view="settings"/);
-  assert.doesNotMatch(header,/data-view="(?:import|export)"/);
+  assert.match(header,/data-view="import"/);
   assert.doesNotMatch(header,/header-actions|language-control/);
   const settings=renderApp({...model,state:{...state,ui:{...state.ui,view:'settings'}}});
   assert.match(settings,/class="panel settings-tools"/);
