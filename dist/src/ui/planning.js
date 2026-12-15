@@ -24,7 +24,7 @@ export async function showPlanner(model, download, repair = false) {
   const form = dialog.querySelector('form');
   const status = form.querySelector('[role=status]');
   form.elements.start.value = addDays(model.today, 1);
-  const context = () => repair ? nutritionIssues(model.importDraft.document) :
+  const context = () => repair ? [model.importDraft.problem,...nutritionIssues(model.importDraft.document)].filter(Boolean) :
     planningContext(model.state, model.today, form.elements.start.value,
       form.elements.days.valueAsNumber, form.elements.recent.checked, form.querySelector('textarea').value);
   function refresh() {

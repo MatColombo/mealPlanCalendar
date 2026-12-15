@@ -216,6 +216,7 @@ export function undoLastImport(state, { now } = {}) {
   }
   if (equal(next.shopping.range, undo.shopping.range.after)) {
     next.shopping.range = structuredClone(undo.shopping.range.before);
+    if (!next.shopping.range.startDate) delete next.shopping.baseline;
   }
   for (const [key, change] of Object.entries(undo.shopping.checked)) {
     const current = Object.hasOwn(next.shopping.checked, key) ? next.shopping.checked[key] : null;

@@ -1,3 +1,4 @@
+import { portionsFor, cookingAmounts } from './portions.js';
 /**
  * Pure interactions for the calendar screens. These operations only read
  * document structure, resolve references and perform calendar/quantity work.
@@ -90,6 +91,7 @@ export function readablePlan(document) {
       }
       mealIds.add(meal.mealId);
       assertTime(meal.time);
+      if (Array.isArray(meal.portions)) portionsFor(meal);
       if (meal.instructions !== undefined
         && (!Array.isArray(meal.instructions) || !meal.instructions.every(step => typeof step === 'string'))) {
         throw sessionError('SESSION_INVALID_PLAN', 'Preparation instructions must be an array of text.');
@@ -354,7 +356,7 @@ export function getShoppingItems(state) {
   if (range.startDate === null || range.endDate === null) return [];
   const rows = getShoppingEntries(state);
   return aggregateIngredients(rows.map(({ meal, cookingServings }) => ({
-    ingredients: meal.ingredients,
-    cookingServings,
+    ingredients: mode==='advanced' && meal.portions?.length ? cookingAmounts(meal,cookingServings) : meal.ingredients,
+    cookingServings: meal.portions?.length ? 1 : cookingServings,
   })), mode);
 }
