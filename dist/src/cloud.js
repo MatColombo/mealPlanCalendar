@@ -257,3 +257,24 @@ export async function accountProfiles(profiles, revision) {
   if (write && !row) throw Error('conflict');
   return row;
 }
+
+export const householdName=()=>session?.group?.name;
+export async function familyProfiles(method='GET', profile, revision) {
+  if(!cloudName || household!==session?.group?.id || identity!==cloudUser()) throw Error('auth');
+  const query=new URLSearchParams({select:'user_id,profile,revision',household_id:'eq.'+household});
+  if(method==='PATCH'||method==='DELETE'){
+    if(!revision)throw Error('conflict');
+    query.set('user_id','eq.'+identity);
+    query.set('revision','eq.'+revision);
+  }
+  const response=await fetch(url+'/rest/v1/household_profiles?'+query,{
+    method,cache:'no-store',signal:AbortSignal.timeout(12000),
+    headers:{apikey,Authorization:'Bearer '+await access(),'Content-Type':'application/json',Prefer:'return=representation'},
+    body:method==='POST'?JSON.stringify({household_id:household,profile}):
+      method==='PATCH'?JSON.stringify({profile,revision:crypto.randomUUID()}):undefined
+  });
+  if(!response.ok) throw Error(response.status===409?'conflict':'connection');
+  const rows=await response.json();
+  if(method!=='GET'&&!rows.length)throw Error('conflict');
+  return rows;
+}

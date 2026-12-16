@@ -1,4 +1,4 @@
-import { cloudUser, accountProfiles } from '../cloud.js';
+import { cloudUser, accountProfiles, cloudName, cloudAlias, householdName, familyProfiles } from '../cloud.js';
 import { escape } from './components.js';
 import { cookingAmounts } from '../data/portions.js';
 
@@ -59,6 +59,18 @@ export function profileReport(people,t){
     })
   ].join('\n')).join('\n\n');
 }
+// Never pass membership IDs or unrecognised database fields into a prompt.
+export function cleanProfile(profile){
+  const person={alias:profile.alias,factor:profile.factor};
+  for(const [name] of fields)if(typeof profile[name]==='string')person[name]=profile[name].slice(0,360);
+  return person;
+}
+export async function familyRows(){
+  if(!cloudName)return [];
+  const rows=await familyProfiles();
+  return rows.map(row=>({...row,profile:cleanProfile(row.profile)}))
+    .sort((a,b)=>a.profile.alias.localeCompare(b.profile.alias));
+}
 export function editProfiles(model,changed=()=>{}){
   const {dialog,t,body,status}=sheet(model,'Profiles & preferences','Profili e preferenze');
   const account=cloudUser(), storageKey=key();
@@ -69,13 +81,43 @@ export function editProfiles(model,changed=()=>{}){
     book=next;
     changed();
   }
+  let mine;
+  async function familyList(slot){
+    try{
+      const rows=await familyRows();
+      if(!slot.isConnected)return;
+      mine=rows.find(row=>row.user_id===account);
+      slot.innerHTML=`<h3>${escape(householdName())}</h3>
+        <p>${t('Everyone here can use shared profiles in a diet request. Only you can change or withdraw yours.','Tutti possono usare i profili condivisi per generare il piano. Solo tu puoi modificare o ritirare il tuo.')}</p>
+        ${rows.map(({profile})=>`<details><summary>${escape(profile.alias)} × ${escape(profile.factor)}</summary><pre>${escape(profileReport([profile],t))}</pre></details>`).join('')}
+        <button class="button primary" id="my-family">${mine?t('Edit my household profile','Modifica il mio profilo familiare'):t('Create my household profile','Crea il mio profilo familiare')}</button>
+        ${book.profiles.length?`<label>${t('Start from a private copy','Parti da una copia privata')}<select id="copy-private"><option value="">—</option>${book.profiles.map((p,i)=>`<option value="${i}">${escape(p.alias)}</option>`).join('')}</select></label>`:''}`;
+      slot.querySelector('#my-family').onclick=()=>editor(-1,mine?.profile||{alias:cloudAlias()});
+      const copy=slot.querySelector('#copy-private');
+      if(copy)copy.onchange=()=>{if(copy.value!=='')editor(-1,book.profiles[Number(copy.value)]);};
+    }catch{slot.textContent=t('Household profiles unavailable. Reopen when online.','Profili familiari non disponibili. Riapri quando sei online.');}
+  }
+  async function publish(person){
+    const remove=!person;
+    if(remove&&!confirm(t('Stop sharing your profile with this household?','Smettere di condividere il profilo con questa famiglia?')))return;
+    body.inert=true;
+    status.textContent='…';
+    try{
+      await familyProfiles(remove?'DELETE':mine?'PATCH':'POST',person,mine?.revision);
+      list();changed();
+      status.textContent=remove?t('Sharing stopped.','Condivisione interrotta.'):t('Shared with your household.','Condiviso con la famiglia.');
+    }catch(e){
+      status.textContent=e.message==='conflict'?t('Name already used or profile changed. Choose another name or reopen to refresh.','Nome già usato o profilo modificato. Cambia nome o riapri per aggiornare.'):t('Could not save online. Try again.','Salvataggio online non riuscito. Riprova.');
+    }finally{body.inert=false;}
+  }
   function list(){
-    body.innerHTML=`<p>${t('Profiles stay on this device. Choose which ones to include in a request.','I profili restano su questo dispositivo. Scegli quali includere nella richiesta.')}</p>
+    body.innerHTML=`${cloudName?`<section class="family-book">…</section><h3>${t('Private profiles','Profili privati')}</h3>`:''}<p>${t('Profiles stay on this device. Choose which ones to include in a request.','I profili restano su questo dispositivo. Scegli quali includere nella richiesta.')}</p>
       ${book.profiles.map((p,i)=>`<button class="profile-line" data-index="${i}"><strong>${escape(p.alias)}</strong> × ${escape(p.factor)} <span>${t('Edit','Modifica')} ›</span></button>`).join('')}
       <button class="button primary" id="new-profile" ${book.profiles.length>=32?'disabled':''}>+ ${t('Add person','Aggiungi persona')}</button>
       ${account?`<hr><p>${t('Optional private account copy. Save again after changes. Loading replaces this device’s profiles.','Copia privata facoltativa sul tuo account. Salva di nuovo dopo le modifiche. Caricare sostituisce i profili locali.')}</p>
       <button class="button secondary" id="push">${t('Save to account','Salva su account')}</button>
       <button class="button secondary" id="pull">${t('Load from account','Carica da account')}</button>`:''}`;
+    if(cloudName)familyList(body.querySelector('.family-book'));
     body.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>editor(Number(b.dataset.index)));
     body.querySelector('#new-profile').onclick=()=>editor(book.profiles.length);
     if(account) for(const id of ['push','pull']) body.querySelector('#'+id).onclick=async()=>{
@@ -93,30 +135,32 @@ export function editProfiles(model,changed=()=>{}){
       finally{body.inert=false;}
     };
   }
-  function editor(i){
-    const p=book.profiles[i]||{};
+  function editor(i,shared){
+    const p=shared||book.profiles[i]||{};
     status.textContent='';
-    body.innerHTML=`<form>${personFields(t,p)}<small>${t('1 = a standard portion, 0.75 = three quarters. All preferences are optional.','1 = porzione standard, 0,75 = tre quarti. Le preferenze sono facoltative.')}</small>
+    body.innerHTML=`<form>${shared?`<p class="family-book"><strong>${escape(householdName())}</strong> · ${t('All fields, including allergies and notes, will be visible to household members and can be sent to an AI by them. This replaces your shared profile only.','Tutti i campi, incluse allergie e note, saranno visibili alla famiglia e potranno essere inviati a una IA dai membri. Sostituisce solo il tuo profilo condiviso.')}</p>`:''}${personFields(t,p)}<small>${t('1 = a standard portion, 0.75 = three quarters. All preferences are optional.','1 = porzione standard, 0,75 = tre quarti. Le preferenze sono facoltative.')}</small>
       ${groups.map(([en,it,items],j)=>`<details ${j===0?'open':''}><summary>${t(en,it)}</summary>${items.map(([name,a,b])=>`<label>${t(a,b)}<textarea rows="2" name="${name}" maxlength="360">${escape(p[name])}</textarea></label>`).join('')}</details>`).join('')}
-      <div class="sheet-actions"><button class="button primary">${t('Save profile','Salva profilo')}</button>
+      <div class="sheet-actions"><button class="button primary">${shared?t('Share with household','Condividi con la famiglia'):t('Save profile','Salva profilo')}</button>
       <button type="button" class="button ghost" id="cancel">${t('Cancel','Annulla')}</button>
-      ${p.alias?`<button type="button" class="button ghost" id="remove">${t('Remove','Elimina')}</button>`:''}</div></form>`;
+      ${(shared?mine:p.alias)?`<button type="button" class="button ghost" id="remove">${shared?t('Stop sharing','Interrompi condivisione'):t('Remove','Elimina')}</button>`:''}</div></form>`;
     body.querySelector('#cancel').onclick=list;
     const commit=next=>{
       try{save({...book,profiles:next});list();status.textContent=t('Saved on this device.','Salvato su questo dispositivo.');}
       catch{status.textContent=t('Local storage unavailable.','Memoria locale non disponibile.');}
     };
-    if(p.alias)body.querySelector('#remove').onclick=()=>{
+    if(shared?mine:p.alias)body.querySelector('#remove').onclick=()=>{
+      if(shared)return publish(null);
       if(confirm(t('Delete this local profile?','Eliminare questo profilo locale?')))commit(book.profiles.filter((_,k)=>k!==i));
     };
     body.querySelector('form').onsubmit=e=>{
       e.preventDefault();
       const data=new FormData(e.target);
       const person={alias:data.get('alias').trim(),factor:Number(data.get('factor'))};
-      if(book.profiles.some((other,k)=>k!==i&&other.alias.toLowerCase()===person.alias.toLowerCase())){
+      if(!shared&&book.profiles.some((other,k)=>k!==i&&other.alias.toLowerCase()===person.alias.toLowerCase())){
         status.textContent=t('Use a distinct name.','Usa un nome diverso.');return;
       }
       for(const [name] of fields)if(data.get(name).trim())person[name]=data.get(name).trim();
+      if(shared)return publish(person);
       const next=[...book.profiles];next[i]=person;commit(next);
     };
     dialog.scrollTop=0;
@@ -128,6 +172,7 @@ export function editProfiles(model,changed=()=>{}){
 export function editPortions(model,item,commit){
   const {dialog,t,body,status}=sheet(model,'Separate portions','Porzioni separate');
   const {meal,cookingServings}=item;
+  const choices=profiles();
   body.innerHTML=`<p>${escape(meal.title)}</p><p>${t('Only this meal changes. Names and amounts are shared. Shopping uses advanced quantities.','Solo per questo pasto. Nomi e quantità sono condivisi. La spesa usa le quantità avanzate.')}</p>
     <form><div id="people"></div><button type="button" class="button secondary" id="add">+ ${t('Person','Persona')}</button>
     <select aria-label="${t('Use profile','Usa profilo')}" ${profiles().length?'':'hidden'}><option value="">${t('Add from profiles','Aggiungi dai profili')}</option>
@@ -166,12 +211,22 @@ export function editPortions(model,item,commit){
     el.querySelector('button').onclick=()=>{el.remove();update();};
     rows.append(el);
   }
+  if(cloudName)familyRows().then(rows=>{
+    if(!rows.length||!dialog.open)return;
+    const select=form.querySelector('select');
+    select.hidden=false;
+    const group=document.createElement('optgroup');
+    group.label=householdName();
+    for(const {profile:{alias,factor}} of rows)group.append(new Option(alias+' × '+factor,String(choices.push({alias,factor})-1)));
+    select.append(group);
+  }).catch(()=>{});
   for(const p of meal.portions||[])add(p);
   if(!rows.children.length&&!profiles().length)add();
   form.querySelector('#add').onclick=()=>{add();rows.lastElementChild.querySelector('input').focus();};
   form.querySelector('select').onchange=e=>{
     if(e.target.value==='')return;
-    add(profiles()[Number(e.target.value)]);e.target.value='';update();
+    if(rows.children.length===1&&!rows.querySelector('[name=alias]').value&&!meal.portions?.length)rows.replaceChildren();
+    add(choices[Number(e.target.value)]);e.target.value='';update();
   };
   form.oninput=update;
   async function apply(data){
