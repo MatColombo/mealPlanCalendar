@@ -1,5 +1,13 @@
 /** A single rounded, hand-drawn-inspired SVG language for the interface. */
 const paths = {
+  harvest: '<path fill="#f3ac42" stroke="none" d="M1 12h22a11 11 0 0 1-22 0"/><path fill="#df5935" stroke="none" d="M3 11a5 5 0 0 1 10 0"/><path fill="#398365" stroke="none" d="M11 11C10 4 15 1 22 2c-1 6-5 9-11 9"/><path stroke="#fff9dc" d="m13 10 6-5M6 16q6 5 12 0"/><path d="M8 6 6 3m2 3 2-3"/>',
+  coffee: '<path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 0 1 0 6h-2M7 6c2-2-2-2 0-4m5 4c2-2-2-2 0-4"/>',
+  moon: '<path d="M19 16A10 10 0 0 1 8 3a9.5 9.5 0 1 0 13 13ZM17 3v6m-3-3h6"/>',
+  apple: '<path d="M12 8c-6-5-12 0-8 9 2 5 5 5 8 3 3 2 6 2 8-3 4-9-2-14-8-9Zm0 0q-1-6 6-6-1 5-6 6L9 3"/>',
+  wheat: '<path d="M12 22V7m0 12q-7 0-7-6 7 0 7 6Zm0 0q7 0 7-6-7 0-7 6Zm0-7Q5 12 5 6q7 0 7 6Zm0 0q7 0 7-6-7 0-7 6Zm0-4q-5-3 0-7 5 4 0 7Z"/>',
+  egg: '<path d="M12 2C7 2 4 11 4 15a8 7 0 0 0 16 0c0-4-3-13-8-13Z"/><circle cx="12" cy="14" r="3"/>',
+  milk: '<path d="M7 2h10v4l3 5v10H4V11l3-5Zm0 4h10M4 11h16m-5 0v10"/>',
+  jar: '<rect x="5" y="6" width="14" height="16" rx="4"/><path d="M6 6V2h12v4M5 11h14M5 17h14"/>',
   book: '<path d="M12 5C8 2 4 3 2 4v16c3-2 7-2 10 0 3-2 7-2 10 0V4c-2-1-6-2-10 1Zm0 0v15M6 8h2m8 0h2M6 12h2m8 0h2"/>',
   search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
   work: '<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V3h8v4M3 13c5 3 13 3 18 0m-9 0v4"/>',

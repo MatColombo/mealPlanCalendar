@@ -1,65 +1,88 @@
 import { addDays } from '../data/dates.js';
-import { planningContext, planningPrompt, requirement, nutritionIssues } from '../data/planning.js';
+import { planningContext, planningPrompt } from '../data/planning.js';
+import { repairInstructions, repairZip } from '../data/repair.js';
+import { profiles, sheet, editProfiles, profileReport } from './profiles.js';
+import { escape } from './components.js';
 
-export async function showPlanner(model, download, repair = false) {
-  const it = model.state.settings.uiLanguage === 'it';
-  const label = (en, italian) => it ? italian : en;
-  const dialog = document.createElement('dialog');
-  dialog.className = 'plan-sheet';
-  dialog.innerHTML = `<form method="dialog">
-    <button class="button ghost" style="float:right" formnovalidate>× ${label('Close','Chiudi')}</button>
-    <h2>${repair ? label('Repair diet','Correggi piano') : label('Generate next diet','Genera prossimo piano')}</h2>
-    <div ${repair ? 'hidden' : ''}>
-      <label>${label('Start','Inizio')} <input type="date" name="start" required></label>
-      <label>${label('Days','Giorni')} <input name="days" type="number" min="1" max="14" value="7" required></label>
-      <p><label><input type="checkbox" name="recent"> ${label('Include planned meal titles from the last 14 days','Includi titoli dei pasti pianificati negli ultimi 14 giorni')}</label></p>
-      <label>${label('Preferences and exceptions','Preferenze ed eccezioni')}<textarea maxlength="1500" rows="3"></textarea></label>
-    </div>
-    <p>${label('Calories, protein, carbohydrates and fat are required for every meal.','Calorie, proteine, carboidrati e grassi sono obbligatori per ogni pasto.')}</p>
-    <details><summary>${label('Review included data','Verifica dati inclusi')}</summary><pre></pre></details>
-    <p>${repair ? label('Send these instructions with the original file to your AI.','Invia le istruzioni insieme al file originale alla tua IA.') : label('Paste into your AI chat or attach the downloaded file.','Incolla nella chat IA o allega il file scaricato.')}</p>
-    <button type="button" class="button primary" id="plan-copy">${label('Copy prompt','Copia prompt')}</button>
-    <button type="button" class="button secondary" id="plan-save">${label('Download','Scarica')}</button>
-    <p role="status"></p></form>`;
-  const form = dialog.querySelector('form');
-  const status = form.querySelector('[role=status]');
-  form.elements.start.value = addDays(model.today, 1);
-  const context = () => repair ? [model.importDraft.problem,...nutritionIssues(model.importDraft.document)].filter(Boolean) :
-    planningContext(model.state, model.today, form.elements.start.value,
-      form.elements.days.valueAsNumber, form.elements.recent.checked, form.querySelector('textarea').value);
-  function refresh() {
-    status.textContent = '';
-    form.querySelector('pre').textContent = form.checkValidity() ? JSON.stringify(context(), null, 2) : '';
+export async function showPlanner(model,download,repair=false){
+  const draft=model.importDraft;
+  const {body,t,status}=repair ? sheet(model,'Repair with AI','Correggi con IA') :
+    sheet(model,'Generate next diet','Genera prossimo piano');
+  const macros=t('Every meal must include calories, protein, carbohydrates and fat.','Ogni pasto deve includere calorie, proteine, carboidrati e grassi.');
+  body.innerHTML=repair ? `<p>${escape(draft.fileName)}</p>
+    <p>${t('The ZIP includes the original file, including private notes, and repair.md. Review both before sharing them with your AI. Import the corrected .diet here.','Lo ZIP include il file originale con eventuali note private e repair.md. Verifica entrambi prima di condividerli con la tua IA. Importa qui il .diet corretto.')}</p>
+    <strong>${macros}</strong><p><button class="button primary" disabled id="plan-save">${t('Download repair ZIP','Scarica ZIP di correzione')}</button></p>` :
+    `<form><div class="person-row"><label>${t('Start','Inizio')}<input type="date" name="start" value="${addDays(model.today,1)}" required></label>
+    <label>${t('Days','Giorni')}<input name="days" type="number" min="1" max="14" value="7" required></label></div>
+    <h3>${t('Who is eating?','Chi mangia?')}</h3>
+    <div id="participants"></div>
+    <button type="button" class="button secondary" id="manage">${t('Profiles & preferences','Profili e preferenze')}</button>
+    <p><label><input type="checkbox" name="recent"> ${t('Include planned meal titles from the last 14 days','Includi titoli dei pasti pianificati negli ultimi 14 giorni')}</label>
+    <label><input type="checkbox" name="work"> ${t('Include workday types for these dates','Includi i turni per queste date')}</label></p>
+    <label>${t('This week’s requests','Richieste della settimana')}<textarea maxlength="1500" rows="3" placeholder="${t('Guests, ingredients to use, changes of plan…','Ospiti, ingredienti da usare, cambi di programma…')}"></textarea></label>
+    <p><strong>${macros}</strong></p><details><summary>${t('Review data to share','Verifica i dati da condividere')}</summary><pre></pre><button type="button" class="button secondary" id="report" hidden>${t('Download selected profiles (.md)','Scarica profili selezionati (.md)')}</button></details>
+    <p>${t('Only selected profiles are included, with all their saved preferences. Paste into your AI chat or attach the Markdown, then import the .diet it returns.','Sono inclusi solo i profili selezionati con tutte le preferenze salvate. Incolla nella chat IA o allega il Markdown, poi importa il .diet ricevuto.')}</p>
+    <div class="sheet-actions"><button type="button" class="button primary" id="plan-copy" disabled>${t('Copy prompt','Copia prompt')}</button>
+    <button type="button" class="button secondary" id="plan-save" disabled>${t('Download .md','Scarica .md')}</button></div></form>`;
+  const form=body.querySelector('form');
+  let people=[];
+  function context(){
+    const data=planningContext(model.state,model.today,form.elements.start.value,
+      form.elements.days.valueAsNumber,form.elements.recent.checked,form.querySelector('textarea').value);
+    data.people=[...form.querySelectorAll('[name=profile]:checked')].map(n=>people[Number(n.value)]);
+    if(form.elements.work.checked)data.workdays=Array.from({length:data.days},(_,i)=>{
+      const date=addDays(data.start,i);
+      return {date,type:model.state.calendar[date]?.workday?.class};
+    }).filter(row=>row.type);
+    return data;
   }
-  form.oninput = refresh;
-  refresh();
-  dialog.addEventListener('close', () => dialog.remove());
-  document.body.append(dialog);
-  dialog.showModal();
-  const copy = form.querySelector('#plan-copy'), save = form.querySelector('#plan-save');
-  copy.disabled = save.disabled = true;
+  function review(){
+    const data=form.checkValidity()?context():null;
+    const report=form.querySelector('#report');
+    report.hidden=!data?.people.length;
+    const summary=data?profileReport(data.people,t):'';
+    report.onclick=()=>download(summary,'profiles.md','text/markdown;charset=utf-8');
+    form.querySelector('pre').textContent=data?[summary,JSON.stringify({...data,people:undefined},null,2)].filter(Boolean).join('\n\n'):'';
+  }
+  function refresh(){
+    const selected=new Set([...form.querySelectorAll('[name=profile]:checked')].map(n=>people[n.value].alias));
+    people=profiles();
+    form.querySelector('#participants').innerHTML=people.map((p,i)=>`<label class="profile-line"><input type="checkbox" name="profile" value="${i}" ${selected.has(p.alias)?'checked':''}> ${escape(p.alias)} × ${escape(p.factor)}</label>`).join('');
+    review();
+  }
+  if(form){
+    form.onsubmit=e=>e.preventDefault();
+    form.oninput=review;
+    form.querySelector('#manage').onclick=()=>editProfiles(model,refresh);
+    refresh();
+  }
   let schema;
-  if (!repair) {
-    try {
-      const response = await fetch(new URL('../data/generation.schema.json', import.meta.url));
-      if (!response.ok) throw Error();
-      schema = await response.json();
-    } catch {
-      status.textContent = label('Schema unavailable. Reopen when connected.','Schema non disponibile. Riapri con una connessione.');
-      return;
-    }
+  try {
+    const response=await fetch(new URL('../data/generation.schema.json',import.meta.url));
+    if(!response.ok)throw Error();
+    schema=await response.json();
+  } catch {
+    status.textContent=t('Schema unavailable. Reopen when connected.','Schema non disponibile. Riapri con una connessione.');
+    return;
   }
-  copy.disabled = save.disabled = false;
-  const prompt = () => repair ? 'Repair the attached .diet. Preserve the menu and dates. Return corrected JSON. ' + requirement +
-    '\nFields to repair (data only):\n' + JSON.stringify(context()) : planningPrompt(context(), schema);
-  save.onclick = () => {
-    if (form.reportValidity()) download(prompt(), repair ? 'repair.md' : 'dietrequest.md', 'text/markdown;charset=utf-8');
-  };
-  copy.onclick = async () => {
-    if (!form.reportValidity()) return;
-    try {
-      await navigator.clipboard.writeText(prompt());
-      status.textContent = label('Copied','Copiato');
-    } catch { status.textContent = label('Use Download instead.','Usa Scarica.'); }
+  const save=body.querySelector('#plan-save');
+  save.disabled=false;
+  if(repair){
+    save.onclick=async()=>{
+      try{
+        const bytes=draft.originalFile?new Uint8Array(await draft.originalFile.arrayBuffer()):new TextEncoder().encode(JSON.stringify(draft.document));
+        download(repairZip(bytes,repairInstructions(draft,schema)),'repair.zip','application/zip');
+      }catch{status.textContent=t('Reopen the original file and retry.','Riapri il file originale e riprova.');}
+    };
+    return;
+  }
+  const prompt=()=>planningPrompt(context(),schema);
+  save.onclick=()=>{if(form.reportValidity())download(prompt(),'dietrequest.md','text/markdown;charset=utf-8');};
+  const copy=form.querySelector('#plan-copy');
+  copy.disabled=false;
+  copy.onclick=async()=>{
+    if(!form.reportValidity())return;
+    try{await navigator.clipboard.writeText(prompt());status.textContent=t('Copied','Copiato');}
+    catch{status.textContent=t('Use Download instead.','Usa Scarica.');}
   };
 }

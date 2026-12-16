@@ -91,7 +91,10 @@ export function readablePlan(document) {
       }
       mealIds.add(meal.mealId);
       assertTime(meal.time);
-      if (Array.isArray(meal.portions)) portionsFor(meal);
+      if (meal.portions !== undefined) {
+        if (!Array.isArray(meal.portions)) throw sessionError('SESSION_INVALID_PLAN','Expected a list of portions.');
+        portionsFor(meal);
+      }
       if (meal.instructions !== undefined
         && (!Array.isArray(meal.instructions) || !meal.instructions.every(step => typeof step === 'string'))) {
         throw sessionError('SESSION_INVALID_PLAN', 'Preparation instructions must be an array of text.');
@@ -142,11 +145,15 @@ export function getDayEntries(state, date) {
     const source = state.sourcePlans[entry.sourceId];
     const sourceDays = source?.document?.days;
     const sourceDay = Array.isArray(sourceDays) ? sourceDays.find(day => day?.date === entry.sourceDate) : null;
-    const meal = Array.isArray(sourceDay?.meals)
+    let meal = Array.isArray(sourceDay?.meals)
       ? sourceDay.meals.find(meal => meal?.mealId === entry.mealId)
       : null;
     if (!meal) {
       throw sessionError('SESSION_BROKEN_REFERENCE', 'A calendar entry does not resolve to a meal.');
+    }
+    if (entry.portionOverrides !== undefined) {
+      meal = {...meal, portions:entry.portionOverrides};
+      if (!meal.portions.length) delete meal.portions;
     }
     const time = entry.timeOverride ?? meal.time;
     const cookingServings = entry.cookingServings ?? 1;
@@ -356,7 +363,7 @@ export function getShoppingItems(state) {
   if (range.startDate === null || range.endDate === null) return [];
   const rows = getShoppingEntries(state);
   return aggregateIngredients(rows.map(({ meal, cookingServings }) => ({
-    ingredients: mode==='advanced' && meal.portions?.length ? cookingAmounts(meal,cookingServings) : meal.ingredients,
+    ingredients: mode==='advanced' && meal.portions?.length ? cookingAmounts(meal,cookingServings).filter(row=>row.quantity>0) : meal.ingredients,
     cookingServings: meal.portions?.length ? 1 : cookingServings,
   })), mode);
 }

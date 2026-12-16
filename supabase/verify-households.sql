@@ -27,6 +27,10 @@ begin
     select a,id,'coffee','other' from public.shopping_lists where household_id=a;
   perform set_config('request.jwt.claim.sub',m::text,true);
   set local role authenticated;
+  insert into public.planning_profiles(profiles) values ('[{"alias":"private"}]');
+  if (select count(*) from public.planning_profiles)<>1 then raise exception 'Profile read failed'; end if;
+  update public.planning_profiles set profiles='[]', revision=gen_random_uuid();
+  if not found then raise exception 'Profile update failed'; end if;
   if (select count(*) from public.calendar_meals where household_id in (a,b))<>1
     or exists(select from public.households where id=b) then raise exception 'cross-household read'; end if;
   insert into public.meal_responses(household_id,meal_id,note) values(a,meal,repeat('a',256));
@@ -39,6 +43,9 @@ begin
   if n<>1 or not exists(select from public.shopping_items where list_id=active and revision=2 and checked)
     then raise exception 'check or archive failure'; end if;
   perform set_config('request.jwt.claim.sub',v::text,true);
+  if exists(select from public.planning_profiles) then raise exception 'Profile leak'; end if;
+  delete from public.planning_profiles;
+  if found then raise exception 'Profile delete leak'; end if;
   update public.shopping_items set checked=false where household_id=a;
   if found then raise exception 'viewer edited shopping'; end if;
   update public.meal_responses set note='changed' where household_id=a;
