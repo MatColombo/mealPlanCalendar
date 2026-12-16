@@ -30,6 +30,22 @@ begin
   insert into public.household_profiles(household_id,profile) values(a,'{"alias":"Alex","factor":1}');
   update public.household_profiles set profile='{"alias":"Alex","factor":0.8}',revision=gen_random_uuid();
   if not found then raise exception 'cannot edit own profile'; end if;
+  insert into public.family_profiles(household_id,managed,profile) values
+    (a,true,'{"alias":"Child A","factor":0.65}'),(a,true,'{"alias":"Child B","factor":0.9}');
+  if (select count(*) from public.household_profiles where household_id=a)<>1 then raise exception 'legacy profile ambiguity'; end if;
+  begin
+    insert into public.family_profiles(household_id,profile) values(a,'{"alias":"Another self","factor":1}');
+    raise exception 'duplicate personal profile';
+  exception when unique_violation then null; end;
+  begin
+    insert into public.family_profiles(household_id,managed,profile) values(a,true,'{"alias":"alex","factor":1}');
+    raise exception 'duplicate household alias';
+  exception when unique_violation then null; end;
+  update public.family_profiles set profile='{"alias":"Child A","factor":0.75}', revision=gen_random_uuid()
+    where profile_id=(select profile_id from public.family_profiles where household_id=a and profile->>'alias'='Child A');
+  if not found then raise exception 'managed update failed'; end if;
+  if not exists(select from public.family_profiles where household_id=a and profile->>'alias'='Child B' and profile->>'factor'='0.9')
+    then raise exception 'sibling was changed'; end if;
   begin
     insert into public.household_profiles(household_id,profile) values(b,'{"alias":"Alex","factor":1}');
     raise exception 'foreign household profile accepted';
@@ -52,6 +68,14 @@ begin
   perform set_config('request.jwt.claim.sub',v::text,true);
   if not exists(select from public.household_profiles where user_id=m and profile->>'factor'='0.8')
     then raise exception 'viewer cannot read family'; end if;
+  if (select count(*) from public.family_profiles where household_id=a and managed)<>2 then raise exception 'managed profiles invisible'; end if;
+  update public.family_profiles set revision=gen_random_uuid() where managed;
+  if found then raise exception 'non-manager edit'; end if;
+  delete from public.family_profiles where managed;
+  if found then raise exception 'non-manager removal'; end if;
+  insert into public.family_profiles(household_id,managed,profile) values(a,true,'{"alias":"Child C","factor":1}');
+  delete from public.family_profiles where managed and user_id=v;
+  if not found then raise exception 'managed removal failed'; end if;
   update public.household_profiles set profile='{"alias":"Other","factor":1}';
   if found then raise exception 'edited another profile'; end if;
   delete from public.household_profiles;
@@ -63,7 +87,7 @@ begin
   insert into public.household_members(household_id,user_id,role,alias) values(b,m,'member','Alex');
   insert into public.household_profiles(household_id,user_id,profile) values(b,m,'{"alias":"Other","factor":1}');
   set local role authenticated;
-  if exists(select from public.household_profiles where household_id=b) then raise exception 'cross-household profile leak'; end if;
+  if exists(select from public.family_profiles where household_id=b) then raise exception 'cross-household profile leak'; end if;
   if exists(select from public.planning_profiles) then raise exception 'Profile leak'; end if;
   delete from public.planning_profiles;
   if found then raise exception 'Profile delete leak'; end if;
@@ -74,6 +98,7 @@ begin
   reset role;
   delete from public.household_members where household_id=b and user_id=m;
   if exists(select from public.household_profiles where household_id=b) then raise exception 'orphan profile'; end if;
+  if has_table_privilege('anon','public.family_profiles','select') then raise exception 'anonymous family access'; end if;
   if has_table_privilege('anon','public.household_profiles','select') then raise exception 'anonymous profile access'; end if;
   if has_table_privilege('anon','public.shopping_items','select') then raise exception 'anon access'; end if;
 end $test$;

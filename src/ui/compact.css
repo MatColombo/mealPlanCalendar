@@ -381,3 +381,6 @@ body {background-color:#faf7ed;background-image:radial-gradient(#9b724512 .7px, 
 .plan-sheet .family-book h3 {margin-top:0}
 .plan-sheet .family-book pre {font:inherit;font-size:14px}
 .plan-sheet .family-book .profile-line {background:#fffdf6}
+
+.family-book #add-managed {margin-top:8px;white-space:normal}
+.family-book [data-managed] {margin-block:8px}

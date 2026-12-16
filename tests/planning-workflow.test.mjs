@@ -76,6 +76,6 @@ test('person report includes entered preferences and omits empty sections',()=>{
 
 test('family profiles allow only intended planning fields into the generation request',()=>{
   const data=cleanProfile({alias:'Sam',factor:0.75,allergies:'Sesame',notes:'A'.repeat(500),
-    revision:'private',user_id:'private',preferences:{sensitive:true},likes:['invalid']});
+    revision:'private',user_id:'private',profile_id:'private',managed:true,preferences:{sensitive:true},likes:['invalid']});
   assert.deepEqual(data,{alias:'Sam',factor:0.75,allergies:'Sesame',notes:'A'.repeat(360)});
 });
