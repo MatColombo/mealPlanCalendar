@@ -7,7 +7,7 @@ import { getDayEntries, getShoppingItems } from '../src/data/session.js';
 import { exportCalendarDiet } from '../src/data/export.js';
 import { validateAppState } from '../src/data/validation.js';
 import { repairZip, repairInstructions } from '../src/data/repair.js';
-import { profileReport } from '../src/ui/profiles.js';
+import { cleanProfile, profileReport } from '../src/ui/profiles.js';
 import { shared } from '../src/data/sync.js';
 
 const day='2026-12-16';
@@ -72,4 +72,10 @@ test('person report includes entered preferences and omits empty sections',()=>{
   assert.match(report,/Sesame/);
   assert.match(report,/Packed lunch/);
   assert.doesNotMatch(report,/undefined|Kitchen equipment/);
+});
+
+test('family profiles allow only intended planning fields into the generation request',()=>{
+  const data=cleanProfile({alias:'Sam',factor:0.75,allergies:'Sesame',notes:'A'.repeat(500),
+    revision:'private',user_id:'private',preferences:{sensitive:true},likes:['invalid']});
+  assert.deepEqual(data,{alias:'Sam',factor:0.75,allergies:'Sesame',notes:'A'.repeat(360)});
 });

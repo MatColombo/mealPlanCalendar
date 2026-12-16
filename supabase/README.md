@@ -9,3 +9,11 @@ The client stores a separate IndexedDB cache per account and household. The auth
 New plans are limited to 1 MiB, 31 days, 20 meals per day and 100 ingredients per meal. The current household snapshot is limited to 2.8 MB of compact JSON and 100 source plans. Export backups regularly. If a sync warning appears, preserve offline changes before resetting. The browser retains the offline cache after logout. Credentials use invitation-only Supabase Auth accounts with non-deliverable login identifiers. There is no email recovery service.
 
 The app does not send invitations or plans to third parties. Share invitation codes privately. A user intentionally copying a planning prompt or uploading a file to a chat determines which service receives that information.
+
+## Shared preferences
+
+After the household schema, apply `planning-profiles.sql` for private account copies and `household-profiles.sql` for shared profiles. Run `verify-households.sql` to test both with disposable members in a rolled-back transaction.
+
+Each membership can publish one profile. All current members, including viewers, can use it in a generation request. Only its author can change or withdraw it. Deleting the membership removes its shared profile. Private profiles remain separate. Existing generated files and copies already given to external AI services cannot be recalled.
+
+Shared profiles are loaded online when opening the profile manager or generator. Other members' preferences are kept out of the offline calendar, backups and shopping list. The portion editor uses only the chosen alias and multiplier.

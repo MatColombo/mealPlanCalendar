@@ -1,7 +1,8 @@
+import { cloudName, householdName } from '../cloud.js';
 import { addDays } from '../data/dates.js';
 import { planningContext, planningPrompt } from '../data/planning.js';
 import { repairInstructions, repairZip } from '../data/repair.js';
-import { profiles, sheet, editProfiles, profileReport } from './profiles.js';
+import { profiles, familyRows, sheet, editProfiles, profileReport } from './profiles.js';
 import { escape } from './components.js';
 
 export async function showPlanner(model,download,repair=false){
@@ -15,7 +16,7 @@ export async function showPlanner(model,download,repair=false){
     `<form><div class="person-row"><label>${t('Start','Inizio')}<input type="date" name="start" value="${addDays(model.today,1)}" required></label>
     <label>${t('Days','Giorni')}<input name="days" type="number" min="1" max="14" value="7" required></label></div>
     <h3>${t('Who is eating?','Chi mangia?')}</h3>
-    <div id="participants"></div>
+    <div id="family-selection"></div><div id="participants"></div>
     <button type="button" class="button secondary" id="manage">${t('Profiles & preferences','Profili e preferenze')}</button>
     <p><label><input type="checkbox" name="recent"> ${t('Include planned meal titles from the last 14 days','Includi titoli dei pasti pianificati negli ultimi 14 giorni')}</label>
     <label><input type="checkbox" name="work"> ${t('Include workday types for these dates','Includi i turni per queste date')}</label></p>
@@ -25,11 +26,13 @@ export async function showPlanner(model,download,repair=false){
     <div class="sheet-actions"><button type="button" class="button primary" id="plan-copy" disabled>${t('Copy prompt','Copia prompt')}</button>
     <button type="button" class="button secondary" id="plan-save" disabled>${t('Download .md','Scarica .md')}</button></div></form>`;
   const form=body.querySelector('form');
-  let people=[];
+  let people=[], family=[], serial=0;
+  const household=body.querySelector('#family-selection');
   function context(){
     const data=planningContext(model.state,model.today,form.elements.start.value,
       form.elements.days.valueAsNumber,form.elements.recent.checked,form.querySelector('textarea').value);
-    data.people=[...form.querySelectorAll('[name=profile]:checked')].map(n=>people[Number(n.value)]);
+    data.people=[...form.querySelectorAll('[name=family]:checked')].map(n=>family[n.value].profile);
+    data.people.push(...[...form.querySelectorAll('[name=profile]:checked')].map(n=>people[Number(n.value)]));
     if(form.elements.work.checked)data.workdays=Array.from({length:data.days},(_,i)=>{
       const date=addDays(data.start,i);
       return {date,type:model.state.calendar[date]?.workday?.class};
@@ -37,6 +40,11 @@ export async function showPlanner(model,download,repair=false){
     return data;
   }
   function review(){
+    const names=new Set([...form.querySelectorAll('[name=family]:checked')].map(n=>family[n.value].profile.alias.toLowerCase()));
+    for(const input of form.querySelectorAll('[name=profile]')){
+      input.disabled=names.has(people[input.value].alias.toLowerCase());
+      if(input.disabled)input.checked=false;
+    }
     const data=form.checkValidity()?context():null;
     const report=form.querySelector('#report');
     report.hidden=!data?.people.length;
@@ -44,11 +52,38 @@ export async function showPlanner(model,download,repair=false){
     report.onclick=()=>download(summary,'profiles.md','text/markdown;charset=utf-8');
     form.querySelector('pre').textContent=data?[summary,JSON.stringify({...data,people:undefined},null,2)].filter(Boolean).join('\n\n'):'';
   }
+  async function loadFamily(){
+    if(!cloudName)return;
+    const request=++serial;
+    const chosen=new Set([...form.querySelectorAll('[name=family]:checked')].map(n=>family[n.value].user_id));
+    family=[];
+    household.innerHTML='<p>…</p>';
+    review();
+    try{
+      const rows=await familyRows();
+      if(request!==serial||!form.isConnected)return;
+      family=rows;
+      household.innerHTML=`<section class="family-book"><h3>${escape(householdName())}</h3>
+        ${rows.length?`<button type="button" class="button secondary" id="whole-family">${t('Select whole household','Seleziona tutta la famiglia')} (${rows.length})</button>`:`<p>${t('No shared profiles yet. Create yours below.','Nessun profilo condiviso. Crea il tuo qui sotto.')}</p>`}
+        ${rows.map(({profile:p,user_id},i)=>`<label class="profile-line"><input type="checkbox" name="family" value="${i}" ${chosen.has(user_id)?'checked':''}> ${escape(p.alias)} × ${escape(p.factor)}</label>`).join('')}
+        <small>${t('Only members who shared a profile appear here.','Qui appaiono solo i membri che hanno condiviso il profilo.')}</small></section>`;
+      const all=household.querySelector('#whole-family');
+      if(all)all.onclick=()=>{
+        for(const box of household.querySelectorAll('input'))box.checked=true;
+        review();
+      };
+    }catch{
+      if(request!==serial)return;
+      household.textContent=t('Shared profiles unavailable. Reopen online to include your family.','Profili condivisi non disponibili. Riapri online per includere la famiglia.');
+    }
+    review();
+  }
   function refresh(){
     const selected=new Set([...form.querySelectorAll('[name=profile]:checked')].map(n=>people[n.value].alias));
     people=profiles();
-    form.querySelector('#participants').innerHTML=people.map((p,i)=>`<label class="profile-line"><input type="checkbox" name="profile" value="${i}" ${selected.has(p.alias)?'checked':''}> ${escape(p.alias)} × ${escape(p.factor)}</label>`).join('');
+    form.querySelector('#participants').innerHTML=(cloudName&&people.length?'<h3>'+t('Private profiles','Profili privati')+'</h3>':'')+people.map((p,i)=>`<label class="profile-line"><input type="checkbox" name="profile" value="${i}" ${selected.has(p.alias)?'checked':''}> ${escape(p.alias)} × ${escape(p.factor)}</label>`).join('');
     review();
+    loadFamily();
   }
   if(form){
     form.onsubmit=e=>e.preventDefault();

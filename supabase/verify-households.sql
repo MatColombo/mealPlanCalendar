@@ -27,6 +27,13 @@ begin
     select a,id,'coffee','other' from public.shopping_lists where household_id=a;
   perform set_config('request.jwt.claim.sub',m::text,true);
   set local role authenticated;
+  insert into public.household_profiles(household_id,profile) values(a,'{"alias":"Alex","factor":1}');
+  update public.household_profiles set profile='{"alias":"Alex","factor":0.8}',revision=gen_random_uuid();
+  if not found then raise exception 'cannot edit own profile'; end if;
+  begin
+    insert into public.household_profiles(household_id,profile) values(b,'{"alias":"Alex","factor":1}');
+    raise exception 'foreign household profile accepted';
+  exception when insufficient_privilege then null; end;
   insert into public.planning_profiles(profiles) values ('[{"alias":"private"}]');
   if (select count(*) from public.planning_profiles)<>1 then raise exception 'Profile read failed'; end if;
   update public.planning_profiles set profiles='[]', revision=gen_random_uuid();
@@ -43,6 +50,20 @@ begin
   if n<>1 or not exists(select from public.shopping_items where list_id=active and revision=2 and checked)
     then raise exception 'check or archive failure'; end if;
   perform set_config('request.jwt.claim.sub',v::text,true);
+  if not exists(select from public.household_profiles where user_id=m and profile->>'factor'='0.8')
+    then raise exception 'viewer cannot read family'; end if;
+  update public.household_profiles set profile='{"alias":"Other","factor":1}';
+  if found then raise exception 'edited another profile'; end if;
+  delete from public.household_profiles;
+  if found then raise exception 'deleted another profile'; end if;
+  insert into public.household_profiles(household_id,profile) values(a,'{"alias":"Sam","factor":1}');
+  delete from public.household_profiles where user_id=v;
+  if not found then raise exception 'viewer cannot withdraw'; end if;
+  reset role;
+  insert into public.household_members(household_id,user_id,role,alias) values(b,m,'member','Alex');
+  insert into public.household_profiles(household_id,user_id,profile) values(b,m,'{"alias":"Other","factor":1}');
+  set local role authenticated;
+  if exists(select from public.household_profiles where household_id=b) then raise exception 'cross-household profile leak'; end if;
   if exists(select from public.planning_profiles) then raise exception 'Profile leak'; end if;
   delete from public.planning_profiles;
   if found then raise exception 'Profile delete leak'; end if;
@@ -51,6 +72,9 @@ begin
   update public.meal_responses set note='changed' where household_id=a;
   if found then raise exception 'viewer edited notes'; end if;
   reset role;
+  delete from public.household_members where household_id=b and user_id=m;
+  if exists(select from public.household_profiles where household_id=b) then raise exception 'orphan profile'; end if;
+  if has_table_privilege('anon','public.household_profiles','select') then raise exception 'anonymous profile access'; end if;
   if has_table_privilege('anon','public.shopping_items','select') then raise exception 'anon access'; end if;
 end $test$;
 select 'passed' as household_checks;

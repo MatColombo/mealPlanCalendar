@@ -376,3 +376,8 @@ body {background-color:#faf7ed;background-image:radial-gradient(#9b724512 .7px, 
     .compact-header .date-tools {font-size:12px}
   }
 }
+
+.plan-sheet .family-book {background:#eaf2dd;padding:12px 15px;border-radius:16px;margin-block:12px;overflow-wrap:anywhere}
+.plan-sheet .family-book h3 {margin-top:0}
+.plan-sheet .family-book pre {font:inherit;font-size:14px}
+.plan-sheet .family-book .profile-line {background:#fffdf6}
