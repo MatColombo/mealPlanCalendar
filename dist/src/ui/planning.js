@@ -55,7 +55,7 @@ export async function showPlanner(model,download,repair=false){
   async function loadFamily(){
     if(!cloudName)return;
     const request=++serial;
-    const chosen=new Set([...form.querySelectorAll('[name=family]:checked')].map(n=>family[n.value].user_id));
+    const chosen=new Set([...form.querySelectorAll('[name=family]:checked')].map(n=>family[n.value].profile_id));
     family=[];
     household.innerHTML='<p>…</p>';
     review();
@@ -65,8 +65,8 @@ export async function showPlanner(model,download,repair=false){
       family=rows;
       household.innerHTML=`<section class="family-book"><h3>${escape(householdName())}</h3>
         ${rows.length?`<button type="button" class="button secondary" id="whole-family">${t('Select whole household','Seleziona tutta la famiglia')} (${rows.length})</button>`:`<p>${t('No shared profiles yet. Create yours below.','Nessun profilo condiviso. Crea il tuo qui sotto.')}</p>`}
-        ${rows.map(({profile:p,user_id},i)=>`<label class="profile-line"><input type="checkbox" name="family" value="${i}" ${chosen.has(user_id)?'checked':''}> ${escape(p.alias)} × ${escape(p.factor)}</label>`).join('')}
-        <small>${t('Only members who shared a profile appear here.','Qui appaiono solo i membri che hanno condiviso il profilo.')}</small></section>`;
+        ${rows.map(({profile:p,profile_id},i)=>`<label class="profile-line"><input type="checkbox" name="family" value="${i}" ${chosen.has(profile_id)?'checked':''}> ${escape(p.alias)} × ${escape(p.factor)}</label>`).join('')}
+        <small>${t('Includes shared profiles for people without an account.','Include anche i profili condivisi di chi non ha un account.')}</small></section>`;
       const all=household.querySelector('#whole-family');
       if(all)all.onclick=()=>{
         for(const box of household.querySelectorAll('input'))box.checked=true;

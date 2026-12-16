@@ -259,18 +259,19 @@ export async function accountProfiles(profiles, revision) {
 }
 
 export const householdName=()=>session?.group?.name;
-export async function familyProfiles(method='GET', profile, revision) {
+export async function familyProfiles(method='GET', profile, target, managed=false) {
   if(!cloudName || household!==session?.group?.id || identity!==cloudUser()) throw Error('auth');
-  const query=new URLSearchParams({select:'user_id,profile,revision',household_id:'eq.'+household});
+  const query=new URLSearchParams({select:'profile_id,user_id,managed,profile,revision',household_id:'eq.'+household});
   if(method==='PATCH'||method==='DELETE'){
-    if(!revision)throw Error('conflict');
+    if(!target?.profile_id||!target.revision||target.user_id!==identity)throw Error('conflict');
+    query.set('profile_id','eq.'+target.profile_id);
     query.set('user_id','eq.'+identity);
-    query.set('revision','eq.'+revision);
+    query.set('revision','eq.'+target.revision);
   }
-  const response=await fetch(url+'/rest/v1/household_profiles?'+query,{
+  const response=await fetch(url+'/rest/v1/family_profiles?'+query,{
     method,cache:'no-store',signal:AbortSignal.timeout(12000),
     headers:{apikey,Authorization:'Bearer '+await access(),'Content-Type':'application/json',Prefer:'return=representation'},
-    body:method==='POST'?JSON.stringify({household_id:household,profile}):
+    body:method==='POST'?JSON.stringify({household_id:household,profile,managed}):
       method==='PATCH'?JSON.stringify({profile,revision:crypto.randomUUID()}):undefined
   });
   if(!response.ok) throw Error(response.status===409?'conflict':'connection');
