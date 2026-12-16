@@ -1,3 +1,4 @@
+import { editPortions, editProfiles } from './ui/profiles.js';
 import { cloudName, cloudUser, cloudAlias, viewer, startCloud, queueSync, householdPanel } from './cloud.js';
 import { parseNewDiet, maxBytes } from './data/upload.js';
 import { shared } from './data/sync.js';
@@ -569,7 +570,7 @@ async function applyImport(overwrite = false) {
     render();
     return;
   }
-  if(cloudName && model.state.shopping.range.startDate===null) {
+  if((cloudName || draft.document.days.some(day=>day.meals.some(meal=>meal.portions?.length))) && model.state.shopping.range.startDate===null) {
     result.state.shopping.mode='advanced';
     result.state.shopping.modifiedAt=new Date().toISOString();
   }
@@ -670,7 +671,10 @@ async function readFile(file, kind) {
     if (cloudName && (kind!=='diet' || file.size>maxBytes)) throw Error('invalid');
     const text = await file.text();
     if (request !== activeFileRead) return;
-    if (kind === 'diet') previewPlan(readDietDocument(text), file.name);
+    if (kind === 'diet') {
+      previewPlan(readDietDocument(text), file.name);
+      model.importDraft.originalFile=file;
+    }
     else {
       const state = readBackup(text);
       model.backupDraft = { state, fileName: file.name, summary: summarizeState(state) };
@@ -678,7 +682,7 @@ async function readFile(file, kind) {
   } catch (error) {
     if (request !== activeFileRead) return;
     if (kind === 'diet') {
-      model.importDraft = { document: null, fileName: file.name, startDate: model.today,
+      model.importDraft = { document: null, originalFile:file.size<=maxBytes && /\.(diet|json)$/i.test(file.name)?file:null, fileName: file.name, startDate: model.today,
         preview: null, error: errorKey(error, 'errors.invalidDiet'), dateConfirmed: false, duplicateConfirmed: false };
     } else {
       model.backupDraft = null;
@@ -836,6 +840,19 @@ root.addEventListener('click', async (event) => {
       const range = {startDate:form.elements.from.value, endDate:form.elements.until.value};
       await saveCandidate(renewList(model.state, range, form.elements.carry.checked));
       render({top:true});
+    } else if (action === 'profiles') {
+      root.querySelector('.title-menu')?.removeAttribute('open');
+      editProfiles(model);
+    } else if (action === 'edit-portions' && !viewer()) {
+      editPortions(model,findEntry(model.state,entryId),async portions=>{
+        const next=cloneStateSnapshot(model.state);
+        const row=findEntry(next,entryId);
+        if (portions===null) delete row.entry.portionOverrides;
+        else row.entry.portionOverrides=portions;
+        if (findEntry(next,entryId).meal.portions?.length) next.shopping.mode='advanced';
+        await saveCandidate(reconcileShopping(next),{quiet:true});
+        render();
+      });
     } else if (action === 'generate-plan' || action === 'repair-plan') {
       root.querySelector('.title-menu')?.removeAttribute('open');
       await showPlanner(model, downloadContent, action === 'repair-plan');
@@ -1102,6 +1119,9 @@ root.addEventListener('change', async (event) => {
     await saveCandidate(candidate);
     if (success) notice(...success);
     render();
+    if (name==='shopping-check'||name==='manual-check') {
+      document.getElementById(control.id)?.closest('.shopping-row')?.classList.add('just-changed');
+    }
   } catch (error) {
     notice(errorKey(error), {}, 'error'); render();
   }

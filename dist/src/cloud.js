@@ -242,3 +242,18 @@ export function householdPanel(){
   document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
   draw().catch(e=>{out.textContent=e.message});
 }
+
+export async function accountProfiles(profiles, revision) {
+  const write = profiles !== undefined;
+  const filter = revision ? '&revision=eq.' + encodeURIComponent(revision) : '';
+  const response = await fetch(url+'/rest/v1/planning_profiles?select=profiles,revision'+filter,{
+    method: write ? (revision ? 'PATCH' : 'POST') : 'GET',
+    headers:{apikey,Authorization:'Bearer '+await access(),'Content-Type':'application/json',Prefer:'return=representation'},
+    body:write ? JSON.stringify(revision ? {profiles,revision:crypto.randomUUID()} : {profiles}) : undefined,
+    signal:AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw Error(response.status===409?'conflict':'connection');
+  const [row]=await response.json();
+  if (write && !row) throw Error('conflict');
+  return row;
+}

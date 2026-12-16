@@ -1,3 +1,4 @@
+import { portionsFor } from './portions.js';
 /** Technical state/reference checks only. No dietary or recipe rules. */
 import { addDays, daysBetween } from './dates.js';
 import { cloneStateSnapshot } from './state.js';
@@ -76,6 +77,12 @@ function calendarDay(day, assignedDate, sources, entryIds) {
     const sourceDay = source?.document.days.find(item => item.date === entry.sourceDate);
     requireValue(Boolean(sourceDay?.meals.some(meal => meal.mealId === entry.mealId)),
       'A calendar occurrence points to a missing source meal.');
+    if (entry.portionOverrides !== undefined) {
+      requireValue(Array.isArray(entry.portionOverrides), 'Expected a list of portions.');
+      try {
+        portionsFor({...sourceDay.meals.find(row=>row.mealId===entry.mealId), portions:entry.portionOverrides});
+      } catch { throw invalid('Invalid individual portions.'); }
+    }
     requireValue(finite(entry.cookingServings) && entry.cookingServings > 0,
       'An occurrence multiplier must be a positive finite number.');
     requireValue(entry.timeOverride === null

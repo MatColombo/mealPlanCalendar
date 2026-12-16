@@ -239,3 +239,140 @@
 
 .note-preview {display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-size:13px;margin:4px 0;color:var(--ink-soft)}
 .meal-ingredients details summary {cursor:pointer;font-weight:650;padding-block:6px}
+
+/* Illustrated kitchen journal */
+@media screen {
+body {background-color:#faf7ed;background-image:radial-gradient(#9b724512 .7px, transparent .9px);background-size:6px 6px}
+.app-shell .app-header.compact-header,.calendar-layout .calendar-rail {background:#faf7ed}
+.title-menu summary.brand,.compact-intro h1,.empty-state h2,.meal-card-main h3,.plan-sheet :is(h2,h3),.modal h2,.day-heading-compact h2 {font-family:Georgia,'Times New Roman',serif;letter-spacing:-.025em;color:#233f34}
+.title-menu summary.brand {font-weight:bold;font-size:clamp(16px,4.4vw,21px)}
+.calendar-rail .mobile-date-strip {border-block:1px solid #d8d6bf;background:#fffdf6}
+.calendar-rail .mobile-date-strip button.calendar-day {border-radius:8px}
+.calendar-content .meal-carousel.meal-list {gap:12px}
+.calendar-content .meal-list .compact-meal {background:linear-gradient(115deg,#fffdf5,#fffefa);border:1px solid #ddd7bf;border-radius:20px;box-shadow:0 3px 6px #57390006;gap:12px;padding:12px}
+.meal-card--breakfast {--art:0% 0%;--tone:#955019}
+.meal-card--lunch {--art:100% 0%;--tone:#416446}
+.meal-card--snack {--art:0% 100%;--tone:#a8482d}
+.meal-card--dinner {--art:100% 100%;--tone:#385764}
+.calendar-content .compact-meal .meal-side .meal-art,.empty-state .empty-art,.plan-sheet h2::before,.import-picker .upload-illustration {
+  display:block;background:transparent url('../../public/assets/market.png') var(--art,100% 0%) / 200% 200% no-repeat;
+  border:0;border-radius:0;box-shadow:none;padding:0;aspect-ratio:1}
+:is(.compact-meal .meal-art,.empty-state .empty-art,.import-picker .upload-illustration)>svg {display:none}
+.calendar-content .compact-meal .meal-side .meal-art {width:86px;height:76px;min-height:0;margin:-5px 0}
+.calendar-content .compact-meal .meal-card-main h3 {font-size:clamp(18px,2vw,21px);line-height:1.13}
+.compact-meal .meal-type {color:var(--tone,#576342);font-size:11px;letter-spacing:.11em;text-transform:uppercase}
+.empty-state {background:radial-gradient(ellipse at 50% 30%,#faf0ce55,transparent 58%),#fffdf7;border:1px solid #ded7c3;box-shadow:inset 0 0 0 5px #fffdf7,inset 0 0 0 6px #eae2ca;gap:10px}
+.empty-state .empty-art {width:clamp(132px,22vw,185px);height:auto;margin:-14px auto -8px;position:relative;overflow:visible}
+.empty-state .empty-art::after {content:"";position:absolute;inset:50% -23% -5% 68%;background:url('../../public/assets/market.png') 0% 100% / 200% 200%;transform:rotate(12deg)}
+.empty-state h2 {font-size:clamp(24px,3vw,32px);line-height:1.15}
+.empty-state p {max-width:45ch}
+.import-picker .upload-illustration {--art:0% 0%;width:115px;height:110px;margin:auto}
+.plan-sheet {width:min(94vw,560px);max-height:91dvh;background:#fffdf6;color:#253e33;padding:clamp(14px,4vw,26px);border:1px solid #d3c6a9;border-radius:22px;overscroll-behavior:contain;box-shadow:0 18px 80px #17372b44}
+.plan-sheet .sheet-close {float:right;padding-inline:8px;font-size:13px}
+.plan-sheet h2 {margin:0 0 16px;font-size:25px;line-height:1.1;display:flex;align-items:center;gap:10px;min-height:48px}
+.plan-sheet h2::before {content:"";--art:0% 100%;width:58px;flex-shrink:0}
+.plan-sheet h3 {margin:1em 0 .45em;font-size:21px}
+.plan-sheet :is(p,small) {font-size:14px;color:#516257;line-height:1.45}
+.plan-sheet label {display:block;margin:8px 0;font-weight:600;min-width:0}
+.plan-sheet :is(textarea,input:not([type=checkbox]),select) {display:block;min-width:0;max-width:100%;width:100%;background:#fff;border:1px solid #c9cabc;border-radius:10px;padding:9px;color:#203a2e;font:400 16px/1.3 system-ui;margin-top:4px}
+.plan-sheet input[type=checkbox] {accent-color:#345d43;width:17px;height:17px;vertical-align:middle}
+.plan-sheet .person-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,27%);gap:10px}
+.plan-sheet details {border-block-start:1px solid #ded8c4;padding-top:10px}
+.plan-sheet summary {cursor:pointer;font-weight:700;color:#315b43}
+.plan-sheet .sheet-actions {display:flex;gap:6px;flex-wrap:wrap;position:sticky;bottom:-1px;margin-top:12px;padding-block:10px;background:#fffdf6;border-top:1px solid #ded8c4}
+.plan-sheet .profile-line {display:block;width:100%;padding:10px;background:#f0f3e7;border:1px solid #d0dcc7;color:inherit;text-align:left;border-radius:12px;overflow-wrap:anywhere;margin-bottom:8px}
+.plan-sheet .profile-line span {float:right;color:#456047}
+.plan-sheet fieldset {border:1px solid #dfdac7;border-radius:14px;min-width:0;margin:10px 0;padding:12px}
+.plan-sheet .remove-person {border:0;background:transparent;color:#944720;text-decoration:underline;padding:4px;cursor:pointer}
+.plan-sheet output {display:block;overflow-wrap:anywhere}
+.plan-sheet [role=status]:not(:empty) {font-weight:bold;color:#85421d}
+.plan-sheet [hidden] {display:none!important}
+@media(max-width:420px) {
+  .calendar-content .meal-list .compact-meal {gap:7px;padding:9px}
+  .calendar-content .compact-meal .meal-side .meal-art {width:75px;height:71px}
+  .plan-sheet h2::before {width:40px}
+  .plan-sheet .button {font-size:13px;padding:8px 10px}
+}
+}
+
+@media screen {
+  .empty-state .empty-art::after,.plan-sheet h2::before,.meal-card--snack .meal-art {clip-path:inset(0 6% 0 0)}
+  .calendar-content .meal-carousel.meal-list {align-items:stretch}
+  .calendar-content .meal-list .compact-meal {grid-template-columns:90px minmax(0,1fr)}
+  .plan-sheet .sheet-actions {bottom:-14px}
+  .plan-sheet [role=status] {overflow-wrap:anywhere}
+}
+@media screen and (min-width:1050px) {
+  .calendar-content .meal-carousel.meal-list:has(> :nth-child(4):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .calendar-content .meal-list .compact-meal {padding:16px;gap:18px;grid-template-columns:114px minmax(0,1fr)}
+  .calendar-content .compact-meal .meal-side .meal-art {width:112px;height:100px}
+}
+@media screen {
+  .title-menu summary.brand>.icon:first-child {width:29px;height:29px;display:inline-block}
+  .title-menu .brand .menu-arrow {display:inline-block;width:15px;height:15px;transform:rotate(90deg)}
+  .title-menu[open] .brand .menu-arrow {transform:rotate(-90deg)}
+  .title-menu .planner-nav {min-width:min(275px,92vw);border:1px solid #e1d9bf;gap:3px}
+  .planner-nav .nav-pill>.icon {width:31px;height:31px;padding:6px;border-radius:10px;color:#245942;background:#d9ebcf}
+  .planner-nav .nav-pill:nth-child(3n+2)>.icon {background:#ffe0cc;color:#ac4228}
+  .planner-nav .nav-pill:nth-child(3n)>.icon {background:#ffedab;color:#855409}
+  .planner-nav .nav-pill:nth-child(4n)>.icon {background:#d9ecf6;color:#29647c}
+  .calendar-rail .mobile-date-strip {border:none;background:#e8edda;border-radius:13px;box-shadow:0 2px 0 #bac6a9}
+  .calendar-rail .mobile-date-strip button.calendar-day {border:0;background:transparent;box-shadow:none;border-radius:13px;position:relative}
+  .calendar-rail .mobile-date-strip button.calendar-day.weekend:not(.is-selected) {color:#924127}
+  .calendar-rail .mobile-date-strip button.calendar-day.is-selected {background:#245943;color:#fff;padding-inline:0;box-shadow:inset 0 -3px #153d30}
+  .calendar-rail .calendar-day .day-dot.has-meals {position:absolute;top:6px;right:9%;background:#df6337;width:5px;height:5px}
+  .calendar-rail .calendar-day.is-selected .day-dot.has-meals {background:#ffce66}
+  .day-heading-compact #day-heading {font-size:clamp(17px,4.7vw,23px);display:flex;align-items:center;gap:7px;line-height:1.13}
+  #day-heading .icon {width:21px;height:21px;color:#bc4c2b;flex-shrink:0}
+  .day-heading-compact .icon-button {background:#fffaf0;border-color:#e4d7b8;border-radius:50%;color:#335744}
+  .meal-card--breakfast {--wash:#fff0bd;--accent:#d18b16;--chip:#ffdb78;--tone:#674112}
+  .meal-card--lunch {--wash:#dbeecf;--accent:#528855;--chip:#bfe3a8;--tone:#204c30}
+  .meal-card--snack {--wash:#ffe0cf;--accent:#d96844;--chip:#ffbd9f;--tone:#78341e}
+  .meal-card--dinner {--wash:#e4e1f6;--accent:#8072ae;--chip:#d2c8f4;--tone:#483766}
+  .calendar-content .meal-list .compact-meal {background:linear-gradient(105deg,var(--wash,#f6eed5) 0%,#fffdf6 52%);border-color:color-mix(in srgb,var(--accent,#886929) 38%,#fffef9);box-shadow:0 3px 0 color-mix(in srgb,var(--accent,#886929) 18%,#fcf8ec)}
+  .calendar-content .meal-card-meta .meal-type {display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:18px;background:var(--chip,#f1e8c8);color:var(--tone);font-weight:750}
+  .meal-type .icon {width:16px;height:16px}
+  .compact-meal .people-compact .serving-control {background:#fffdf6cc;border-color:color-mix(in srgb,var(--accent,#886929) 40%,#fffef9)}
+  .compact-meal .meal-card-main .icon-button {background:#fffdf8;color:var(--tone);border-color:color-mix(in srgb,var(--accent,#886929) 38%,#fffef9)}
+  .category-tab .icon {height:17px;width:17px;vertical-align:middle;margin-right:5px}
+  .category-page > h3 .icon {width:32px;height:32px;background:#ffffffa8;padding:5px;border-radius:50%}
+  .category-page > h3 {font-family:Georgia,serif;font-size:19px}
+  .shopping-row.is-checked {background:#edf5e6;border-radius:10px}
+  .shopping-check-label input {accent-color:#287052}
+  .empty-state {background:radial-gradient(ellipse at 50% 20%,#fff9e6,transparent 58%),linear-gradient(150deg,#fff1ce,#fffdf5 46%,#edf5e2)}
+  .empty-state .button.secondary {background:#ffda87;border-color:#ba7b31}
+  @media(max-width:360px) {
+    .title-menu summary.brand>.icon:first-child {width:21px;height:21px}
+    .title-menu summary.brand {font-size:14px;gap:2px}
+    .title-menu .brand .menu-arrow {width:12px}
+    .day-heading-compact #day-heading .icon {display:none}
+  }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @keyframes date-stamp {0%{scale:.86;opacity:.6}65%{scale:1.04}100%{scale:1}}
+  @keyframes food-arrival {from{opacity:.3;transform:translateY(5px) rotate(-6deg)}to{opacity:1;transform:none}}
+  @keyframes menu-in {from{opacity:0;translate:0 -5px}to{opacity:1;translate:0 0}}
+  @keyframes check-off {0%{background:#ffdf8d}100%{background:transparent}}
+  .view-content.is-entering .calendar-day.is-selected,.shopping-row.just-changed input {animation:date-stamp .24s ease-out}
+  .view-content.is-entering :is(.empty-art,.compact-meal .meal-art) {animation:food-arrival .36s ease-out}
+  .view-content.is-entering .compact-meal:nth-child(even) .meal-art {animation-duration:.46s}
+  .title-menu[open] .planner-nav,.plan-sheet[open],.plan-sheet details[open]>label {animation:menu-in .18s ease-out}
+  .title-menu .brand .menu-arrow {transition:transform .18s}
+  .shopping-row.just-changed {animation:check-off .55s ease-out}
+  @media(hover:hover) {
+    html:not([data-reduced-motion=true]) .compact-meal .meal-art {transition:transform .22s}
+    html:not([data-reduced-motion=true]) .compact-meal:hover .meal-art {transform:rotate(-3deg) scale(1.05)}
+  }
+}
+
+@media screen {
+  .category-tabs .category-tab {display:inline-flex;align-items:center}
+  .day-heading-compact .day-navigation [data-action="go-today"] {display:none}
+  .day-heading-compact {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .day-heading-compact .day-navigation {flex-wrap:nowrap}
+  @media(max-width:365px) {
+    .compact-header:has(.sync-badge) .brand .icon:first-child {display:none}
+    .compact-header .date-tools button.icon-button {width:23px;min-width:23px}
+    .compact-header .date-tools {font-size:12px}
+  }
+}
