@@ -166,6 +166,11 @@ test('ingredient sections precede recipes; toolbar contains settings and header 
   assert.doesNotMatch(header,/header-actions|language-control/);
   const settings=renderApp({...model,state:{...state,ui:{...state.ui,view:'settings'}}});
   assert.match(settings,/class="panel settings-tools"/);
+  assert.match(settings,/class="settings-profiles" data-action="profiles"/);
+  assert.match(settings,/settings-household" data-action="household"/);
+  assert.match(header,/class="household-shortcut" data-action="household"/);
+  assert.doesNotMatch(header,/data-action="profiles"/);
+  assert.doesNotMatch(settings,/id="backup-file"|data-action="download-backup"|backup-actions/);
   assert.match(settings,/data-view="import"/);assert.match(settings,/data-view="export"/);
 });
 

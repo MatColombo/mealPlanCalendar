@@ -1,5 +1,6 @@
 /** A single rounded, hand-drawn-inspired SVG language for the interface. */
 const paths = {
+  household: '<path d="M2 11 12 2l10 9M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path fill="currentColor" stroke="none" d="M12 18c-1.6-1.1-4.4-3.1-4.4-5.3 0-2.4 3-3.2 4.4-1.2 1.4-2 4.4-1.2 4.4 1.2 0 2.2-2.8 4.2-4.4 5.3Z"/>',
   harvest: '<path fill="#f3ac42" stroke="none" d="M1 12h22a11 11 0 0 1-22 0"/><path fill="#df5935" stroke="none" d="M3 11a5 5 0 0 1 10 0"/><path fill="#398365" stroke="none" d="M11 11C10 4 15 1 22 2c-1 6-5 9-11 9"/><path stroke="#fff9dc" d="m13 10 6-5M6 16q6 5 12 0"/><path d="M8 6 6 3m2 3 2-3"/>',
   coffee: '<path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 0 1 0 6h-2M7 6c2-2-2-2 0-4m5 4c2-2-2-2 0-4"/>',
   moon: '<path d="M19 16A10 10 0 0 1 8 3a9.5 9.5 0 1 0 13 13ZM17 3v6m-3-3h6"/>',
