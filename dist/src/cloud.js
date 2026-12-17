@@ -1,3 +1,4 @@
+import { icon } from './ui/icons.js';
 import { shared, reconcile } from './data/sync.js';
 import { escape } from './ui/components.js';
 
@@ -52,13 +53,30 @@ async function access(){
 async function api(cmd,fields={}){
   return request('/functions/v1/planner',{cmd,household,...fields},await access());
 }
+function syncDescription(language){
+  const pair=({
+    '✓':['Synced','Sincronizzato'], 'Offline':['Offline','Offline'],
+    'Login':['Sign in again','Accedi di nuovo'], '!':['Sync error','Errore di sincronizzazione']
+  })[status] || ['Syncing','Sincronizzazione in corso'];
+  return pair[language==='it'?1:0];
+}
 function mark(value){
   status=value;
   const node=document.querySelector('[data-sync]');
-  if(node) node.textContent=value;
+  if(node){
+    node.dataset.sync=value;
+    node.title=node.getAttribute('aria-label')+' · '+syncDescription(document.documentElement.lang);
+    node.querySelector('[data-sync-label]').textContent=syncDescription(document.documentElement.lang);
+  }
+  const note=document.querySelector('[data-sync-note]');
+  if(note)note.textContent=syncDescription(document.documentElement.lang);
 }
-export function syncBadge(){
-  return cloudName ? '<button data-action="household" class="sync-badge" aria-label="Sync"><span data-sync>'+escape(status)+'</span></button>' : '';
+export function syncBadge(language){
+  const label=language==='it'?'Famiglia e accesso':'Family & access';
+  const detail=cloudName?syncDescription(language):'';
+  return `<button type="button" class="household-shortcut" data-action="household" aria-haspopup="dialog"
+    aria-label="${label}" aria-describedby="household-sync-label" title="${label}${detail?' · '+detail:''}" data-sync="${escape(status)}">
+    ${icon('household')}<span class="visually-hidden" id="household-sync-label" data-sync-label>${detail}</span></button>`;
 }
 export function queueSync(){
   if(!cloudName||!app||conflict)return;
@@ -147,9 +165,10 @@ export function householdPanel(){
   const dialog=document.createElement('dialog');
   dialog.className='plan-sheet household-panel';
   dialog.innerHTML=`<form method="dialog"><button class="button ghost" style="float:right">× ${tr('Close','Chiudi')}</button></form>
-    <h2>${tr('Household','Famiglia')}</h2>
+    <h2>${tr('Family & access','Famiglia e accesso')}</h2>
+    ${cloudName?`<p class="badge" role="status" data-sync-note>${syncDescription(document.documentElement.lang)}</p>`:''}
     <div id="account"></div><p role="status"></p>`;
-  const box=dialog.querySelector('#account'),out=dialog.querySelector('[role=status]');
+  const box=dialog.querySelector('#account'),out=dialog.querySelector('[role=status]:not([data-sync-note])');
   const button=(action,label)=>'<button type="button" class="button secondary" data-do="'+action+'">'+escape(label)+'</button>';
   const fields=`<label>${tr('Invitation code','Codice invito')}<input name="code" autocomplete="off" maxlength="48"></label>
     <label>${tr('Display name','Nome visibile')}<input name="alias" maxlength="60"></label>`;
