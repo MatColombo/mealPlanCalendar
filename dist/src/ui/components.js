@@ -79,3 +79,11 @@ export function ingredientList(ingredients, language, { baseIngredients = [], sh
     return `<li><div><strong lang="${escape(planLanguage)}">${escape(ingredient.name)}</strong>${ingredient.basis ? `<span class="basis">${escape(codeLabel('basis', ingredient.basis, language))}</span>` : ''}${showBase && baseIngredients[index] ? `<small>${escape(t(language, 'meal.baseAmount', { amount: formatAmount(baseIngredients[index].quantity, baseIngredients[index].unit, language) }))}</small>` : ''}${keys.length ? `<small class="ingredient-nutrition">${escape(t(language, 'today.person'))} · ${keys.map(key => escape(t(language, 'nutrition.' + key) + ' ' + formatNumber(nutrition[key], language) + ' ' + (key === 'kcal' ? 'kcal' : 'g'))).join(' · ')}</small>` : ''}</div><span class="quantity">${escape(formatAmount(ingredient.quantity, ingredient.unit, language))}</span></li>`;
   }).join('')}</ul>`;
 }
+
+export function journalHeading(language,view){
+  const symbol=({shopping:'basket',recipes:'book',settings:'settings',import:'upload',export:'download',today:'sun'})[view];
+  return `<section class="page-intro compact-intro journal-heading">
+    ${icon(symbol,'journal-icon')}<div><h1 id="page-title" tabindex="-1">${escape(t(language,'nav.'+view))}</h1>
+    <p class="eyebrow">${escape(t(language,view+'.eyebrow'))}</p></div>
+    <span class="journal-art" aria-hidden="true"></span></section>`;
+}
