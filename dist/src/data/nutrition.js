@@ -1,3 +1,5 @@
+import { portionsFor } from './portions.js';
+import { requiredMetrics, validNutrient, ingredientIssues } from './ingredient-nutrition.js';
 /**
  * Presentation arithmetic for supplied per-person values. No ingredient
  * database, recipe judgement, target comparison or food inference belongs here.
@@ -66,4 +68,38 @@ export function summarizeNutrition(meals) {
     }];
   }));
   return resultFromMetrics(metrics);
+}
+
+// Group only explicit aliases. Unassigned meals cannot be attributed to anyone.
+export function personalNutrition(meals){
+  const people=new Map();
+  let unassigned=0, mismatch=false;
+  for(const meal of meals){
+    const portions=portionsFor(meal);
+    if(!portions.length){unassigned++;continue;}
+    const source=meal.ingredients;
+    if(ingredientIssues(meal).some(path=>path.startsWith('nutrition.')))mismatch=true;
+    for(const [i,{name,ingredients}] of portions.entries()){
+      const factor=meal.portions[i].factor??1;
+      const uniform=ingredients.every((row,j)=>row.quantity===source[j].quantity*factor);
+      if(!people.has(name))people.set(name,{name,count:0,estimated:false,values:Object.fromEntries(requiredMetrics.map(k=>[k,0]))});
+      const person=people.get(name);
+      person.count++;
+      for(const key of requiredMetrics){
+        if(person.values[key]===null)continue;
+        let value=null;
+        if(source.length && source.every((row,j)=>ingredients[j].quantity===0 ||
+          (row.quantity>0 && validNutrient(row.nutrition?.[key])))){
+          value=ingredients.reduce((sum,row,j)=>row.quantity===0?sum:
+            sum+source[j].nutrition[key]*(row.quantity/source[j].quantity),0);
+        }else if(uniform && validNutrient(meal.nutrition?.[key])){
+          value=meal.nutrition[key]*factor;
+          person.estimated=true;
+        }
+        const total=value===null?null:person.values[key]+value;
+        person.values[key]=finite(total)?total:null;
+      }
+    }
+  }
+  return {people:[...people.values()],unassigned,mismatch};
 }

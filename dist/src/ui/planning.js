@@ -9,7 +9,7 @@ export async function showPlanner(model,download,repair=false){
   const draft=model.importDraft;
   const {body,t,status}=repair ? sheet(model,'Repair with AI','Correggi con IA') :
     sheet(model,'Generate next diet','Genera prossimo piano');
-  const macros=t('Every meal must include calories, protein, carbohydrates and fat.','Ogni pasto deve includere calorie, proteine, carboidrati e grassi.');
+  const macros=t('Every ingredient and meal needs calories, protein, carbohydrates and fat. The app checks that the totals agree.','Ogni ingrediente e pasto richiede calorie, proteine, carboidrati e grassi. L’app verifica i totali.');
   body.innerHTML=repair ? `<p>${escape(draft.fileName)}</p>
     <p>${t('The ZIP includes the original file, including private notes, and repair.md. Review both before sharing them with your AI. Import the corrected .diet here.','Lo ZIP include il file originale con eventuali note private e repair.md. Verifica entrambi prima di condividerli con la tua IA. Importa qui il .diet corretto.')}</p>
     <strong>${macros}</strong><p><button class="button primary" disabled id="plan-save">${t('Download repair ZIP','Scarica ZIP di correzione')}</button></p>` :

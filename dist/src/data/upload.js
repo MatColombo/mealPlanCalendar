@@ -1,3 +1,4 @@
+import { ingredientContract, ingredientIssues } from './ingredient-nutrition.js';
 // Strict boundary for NEW plans only. A legacy migration needs its own path.
 // Never derive database IDs, permissions or ownership from the document.
 export const maxBytes = 1024 * 1024;
@@ -35,6 +36,8 @@ export function parseNewDiet(bytes) {
   inspect(plan);
   check(plan?.format === 'meal-planner.diet' && plan.schemaVersion === 1 &&
     plan.baseServings === 1 && plan.nutritionContract === 'per-meal-v1', 'format');
+  const checked=Object.hasOwn(plan,'ingredientNutritionContract');
+  if(checked)check(plan.ingredientNutritionContract===ingredientContract,'ingredientNutritionContract');
   text(plan.planId, 'planId');
   text(plan.title, 'title');
   text(plan.language, 'language', 32);
@@ -62,6 +65,10 @@ export function parseNewDiet(bytes) {
       }
       if (meal.externalMeal !== undefined) text(meal.externalMeal?.kind, field + '.externalMeal.kind');
       array(meal.ingredients, field + '.ingredients', meal.externalMeal ? 0 : 1, 100);
+      if(checked){
+        const issues=ingredientIssues(meal);
+        if(issues.length)throw new TypeError('Invalid diet at '+field+'.'+issues[0]);
+      }
       for (const [i, ingredient] of meal.ingredients.entries()) {
         const row = field + '.ingredients[' + i + ']';
         for (const key of ['ingredientId','name','unit']) text(ingredient?.[key], row + '.' + key);

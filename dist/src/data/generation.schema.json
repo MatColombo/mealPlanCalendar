@@ -15,7 +15,8 @@
     "suggestedStartDate",
     "baseServings",
     "days",
-    "nutritionContract"
+    "nutritionContract",
+    "ingredientNutritionContract"
   ],
   "properties": {
     "format": {
@@ -62,6 +63,9 @@
     },
     "nutritionContract": {
       "const": "per-meal-v1"
+    },
+    "ingredientNutritionContract": {
+      "const": "per-quantity-v1"
     }
   },
   "$defs": {
@@ -574,7 +578,8 @@
         "ingredientId",
         "name",
         "quantity",
-        "unit"
+        "unit",
+        "nutrition"
       ],
       "properties": {
         "ingredientId": {
@@ -586,7 +591,8 @@
         },
         "quantity": {
           "type": "number",
-          "description": "Quantità per una sola porzione consumata, non per l'intera preparazione anticipata."
+          "description": "Quantità per una sola porzione consumata, non per l'intera preparazione anticipata.",
+          "exclusiveMinimum": 0
         },
         "unit": {
           "type": "string",
@@ -605,8 +611,32 @@
           "$ref": "#/$defs/unitConversion"
         },
         "nutrition": {
-          "$ref": "#/$defs/nutrition",
-          "description": "Valori già attribuiti alla quantity della riga per una persona, nella basis dichiarata; non valori per 100 g e non per la preparazione completa."
+          "type": "object",
+          "required": [
+            "kcal",
+            "proteinG",
+            "carbohydratesG",
+            "fatG"
+          ],
+          "properties": {
+            "kcal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "proteinG": {
+              "type": "number",
+              "minimum": 0
+            },
+            "carbohydratesG": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fatG": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "description": "Nutrient contributions for this exact quantity of the ingredient for one reference serving. Sum these rows to obtain meal totals."
         }
       }
     },
