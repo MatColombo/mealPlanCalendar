@@ -1,3 +1,4 @@
+import { ingredientIssues } from '../data/ingredient-nutrition.js';
 import { portionsFor, cookingAmounts } from '../data/portions.js';
 import { cloudName, cloudUser, syncBadge, viewer } from '../cloud.js';
 import { shoppingDifferences, isStale } from '../shopping/list.js';
@@ -55,13 +56,13 @@ export function renderPwaSettings(model) {
   const busy = Boolean(model.busy || pwa.updating);
   const installInstructions = installMode === 'ios'
     ? `<ol class="pwa-install-steps">${['iosStepOne', 'iosStepTwo', 'iosStepThree'].map(key => `<li>${escape(t(language, 'pwa.' + key))}</li>`).join('')}</ol>`
-    : `<p>${escape(t(language, 'pwa.installHints.' + installMode))}</p>`;
+    : '';
   const error = pwa.error ? `<div class="notice notice--error pwa-error" role="status">${icon('info')}<p>${escape(t(language, pwa.error))}</p></div>` : '';
-  return `<div class="pwa-settings-heading"><h2>${icon('sparkle')}${escape(t(language, 'pwa.title'))}</h2><p>${escape(t(language, 'pwa.intro'))}</p></div><div class="pwa-cards">
-    <section class="pwa-card"><h3>${icon('leaf')}${escape(t(language, 'pwa.offlineTitle'))}</h3><span class="badge${status === 'error' ? ' badge--warning' : ''}">${escape(t(language, 'pwa.status.' + status))}</span><p>${escape(t(language, 'pwa.offlineHints.' + status))}</p>${!pwa.secureContext ? `<p class="pwa-context-hint">${escape(t(language, 'pwa.insecureHint'))}</p>` : ''}<p class="muted small">${escape(t(language, 'pwa.connectionHint'))}</p>${canPrepare && status === 'error' ? button(t(language, 'pwa.retryOffline'), { action: 'retry-offline', iconName: 'restore', variant: 'secondary', attrs: { disabled: busy } }) : ''}</section>
+  return `<div class="pwa-cards">
+    <section class="pwa-card"><h3>${icon('leaf')}${escape(t(language, 'pwa.offlineTitle'))}</h3><span class="badge${status === 'error' ? ' badge--warning' : ''}">${escape(t(language, 'pwa.status.' + status))}</span>${status==='error'?`<p>${escape(t(language, 'pwa.offlineHints.' + status))}</p>`:''}${!pwa.secureContext ? `<p class="pwa-context-hint">${escape(t(language, 'pwa.insecureHint'))}</p>` : ''}${canPrepare && status === 'error' ? button(t(language, 'pwa.retryOffline'), { action: 'retry-offline', iconName: 'restore', variant: 'secondary', attrs: { disabled: busy } }) : ''}</section>
     <section class="pwa-card"><h3>${icon('download')}${escape(t(language, 'pwa.installTitle'))}</h3><span class="badge">${icon(installMode === 'installed' ? 'check' : 'plus')}${escape(t(language, 'pwa.installStates.' + installMode))}</span>${installInstructions}${installMode === 'prompt' ? button(t(language, 'pwa.installButton'), { action: 'install-app', iconName: 'plus', variant: 'primary', attrs: { disabled: busy } }) : ''}</section>
-    <section class="pwa-card"><h3>${icon('heart')}${escape(t(language, 'pwa.persistenceTitle'))}</h3><span class="badge badge--neutral">${escape(t(language, 'pwa.persistenceStates.' + persistence))}</span><p>${escape(t(language, 'pwa.persistenceIntro'))}</p><p class="muted small">${escape(t(language, 'pwa.persistenceHints.' + persistence))}</p>${['not-granted', 'error'].includes(persistence) ? button(t(language, 'pwa.requestPersistence'), { action: 'request-persistence', iconName: 'heart', variant: 'secondary', attrs: { disabled: busy } }) : ''}</section>
-  </div>${error}<div class="pwa-settings-footer"><div><h3>${escape(t(language, 'pwa.updatesTitle'))}</h3>${pwa.version ? `<p class="muted small">${escape(t(language, 'pwa.version', { version: pwa.version }))}</p>` : ''}</div><div class="pwa-settings-actions">${canPrepare ? button(t(language, pwa.checkingUpdate ? 'pwa.checkingUpdate' : 'pwa.checkUpdate'), { action: 'check-update', iconName: 'restore', variant: 'secondary', attrs: { disabled: Boolean(busy || pwa.checkingUpdate || ['checking', 'preparing'].includes(status)) } }) : ''}${pwa.updateAvailable ? button(t(language, 'pwa.reviewUpdate'), { action: 'open-update', iconName: 'sparkle', variant: 'primary', attrs: { disabled: busy } }) : ''}</div></div><p class="pwa-backup-hint">${icon('file')}<span>${escape(t(language, 'pwa.backupHint'))}</span></p>`;
+    <section class="pwa-card"><h3>${icon('heart')}${escape(t(language, 'pwa.persistenceTitle'))}</h3><span class="badge badge--neutral">${escape(t(language, 'pwa.persistenceStates.' + persistence))}</span><p class="muted small">${escape(t(language, 'pwa.persistenceHints.' + persistence))}</p>${['not-granted', 'error'].includes(persistence) ? button(t(language, 'pwa.requestPersistence'), { action: 'request-persistence', iconName: 'heart', variant: 'secondary', attrs: { disabled: busy } }) : ''}</section>
+  </div>${error}<div class="pwa-settings-footer"><div><h3>${escape(t(language, 'pwa.updatesTitle'))}</h3>${pwa.version ? `<p class="muted small">${escape(t(language, 'pwa.version', { version: pwa.version }))}</p>` : ''}</div><div class="pwa-settings-actions">${canPrepare ? button(t(language, pwa.checkingUpdate ? 'pwa.checkingUpdate' : 'pwa.checkUpdate'), { action: 'check-update', iconName: 'restore', variant: 'secondary', attrs: { disabled: Boolean(busy || pwa.checkingUpdate || ['checking', 'preparing'].includes(status)) } }) : ''}${pwa.updateAvailable ? button(t(language, 'pwa.reviewUpdate'), { action: 'open-update', iconName: 'sparkle', variant: 'primary', attrs: { disabled: busy } }) : ''}</div></div>`;
 }
 
 function formatTimestamp(value, language) {
@@ -126,7 +127,6 @@ function navigation(language, view) {
   return `<details class="title-menu"><summary class="brand">${icon('harvest')} ${escape(t(language, 'app.name'))} ${icon('chevronRight','menu-arrow')}</summary>
     <nav class="planner-nav" aria-label="${escape(t(language,'nav.primary'))}">${links}
     <button class="nav-pill" data-action="household">${icon("people")} ${language==="it"?"Famiglia e accesso":"Household & sign in"}</button>
-    <button class="nav-pill" data-action="profiles">${icon('heart')} ${language==='it'?'Profili e preferenze':'Profiles & preferences'}</button>
     <button class="nav-pill" data-action="generate-plan">${icon('sparkle')} ${language === 'it' ? 'Genera prossimo piano' : 'Generate next diet'}</button></nav></details>`;
 }
 
@@ -352,15 +352,18 @@ function importView(model) {
   } else if (draft?.document) {
     const document = draft.document, mapping = draft.preview;
     const issues = nutritionIssues(document);
-    const strict = cloudName || Object.hasOwn(document, 'nutritionContract');
+    const legacyIngredients=!issues.length&&!draft.problem&&!Object.hasOwn(document,'ingredientNutritionContract')&&
+      document.days.some(day=>day.meals.some(meal=>ingredientIssues(meal).length));
+    const strict = cloudName || Object.hasOwn(document, 'nutritionContract') || Object.hasOwn(document,'ingredientNutritionContract');
     const canImport = Boolean(!draft.problem && !((strict || !draft.allowLegacy) && issues.length) && mapping && !draft.error && draft.dateConfirmed
       && (!mapping.duplicate || draft.duplicateConfirmed) && !mapping.noOp && !writeBlocked(model));
     preview = `<section class="panel import-preview">
       ${draft.error ? `<p class="notice notice--error" role="alert">${icon('warning')}${escape(t(language, draft.error))}</p>` : ''}
       <p class="eyebrow">${escape(t(language, 'import.preview'))}</p>${planSummary(document, language)}
       ${cloudName ? `<p class="notice">${language==='it'?'Questo piano sarà condiviso con la famiglia. Controlla le note personali. Le preferenze sono escluse.':'This plan will be shared with the household. Check personal notes. Preferences are excluded.'}</p>` : ''}
+      ${legacyIngredients?`<div class="overlap-warning" role="note"><p>${language==='it'?'Alcuni valori degli ingredienti mancano o non coincidono con il pasto. Puoi importare il piano oppure correggerlo per verificare le porzioni.':'Some ingredient values are missing or disagree with the meal totals. You can import this older plan or repair it to verify portions.'}</p>${button(language==='it'?'Correggi con IA · ZIP':'Repair with AI · ZIP',{action:'repair-plan'})}</div>`:''}
       ${draft.problem ? `<p role="alert">${escape(draft.problem)}</p>${!issues.length?button(language==='it'?'Correggi con IA · ZIP':'Repair with AI · ZIP',{action:'repair-plan'}):''}` : ''}
-      ${issues.length ? `<div class="overlap-warning" role="alert"><strong>${language === 'it' ? 'Valori nutrizionali mancanti o non validi' : 'Missing or invalid nutrition values'}</strong>
+      ${issues.length ? `<div class="overlap-warning" role="alert"><strong>${language === 'it' ? 'Valori nutrizionali mancanti, non validi o incoerenti' : 'Missing, invalid or inconsistent nutrition values'}</strong>
       <p>${strict ? (language === 'it' ? 'Correggi prima di importare.' : 'Repair before importing.') : (language === 'it' ? 'Formato precedente. Puoi importare con valori incompleti.' : 'Legacy format. You may import incomplete values.')}</p>
       <details><summary>${issues.length} · ${language === 'it' ? 'Dettagli' : 'Details'}</summary>${issues.map(issue=>'<p>'+escape(issue)+'</p>').join('')}</details>
       ${strict ? '' : `<label><input type="checkbox" data-control="allow-legacy"${draft.allowLegacy ? ' checked' : ''}> ${language === 'it' ? 'Importa come piano precedente incompleto' : 'Import as an incomplete legacy plan'}</label>`}
@@ -381,7 +384,11 @@ function importView(model) {
 
 function backupCard(model, language) {
   const summary = model.currentSummary || stateSummary(model.state);
-  return `<section class="panel export-card backup-card"><span class="export-art">${icon('restore')}</span><span class="badge">${escape(t(language, 'export.backupBadge'))}</span><h2>${escape(t(language, 'export.backup'))}</h2><p>${escape(t(language, 'export.backupHint'))}</p><p class="muted">${escape(t(language, 'export.backupStats', summary))}</p><p class="muted small">${escape(t(language, 'export.backupVersion'))}</p>${button(t(language, 'export.downloadBackup'), { action: 'download-backup', iconName: 'download', variant: 'primary' })}</section>`;
+  return `<section class="panel export-card backup-card"><span class="export-art">${icon('restore')}</span><span class="badge">${escape(t(language, 'export.backupBadge'))}</span><h2>${escape(t(language, 'export.backup'))}</h2><p>${escape(t(language, 'export.backupHint'))}</p><p class="muted">${escape(t(language, 'export.backupStats', summary))}</p><p class="muted small">${escape(t(language, 'export.backupVersion'))}</p>${button(t(language, 'export.downloadBackup'), { action: 'download-backup', iconName: 'download', variant: 'primary' })}
+    ${cloudName?'':`<div class="file-picker"><input type="file" id="backup-file" data-control="backup-file" class="visually-hidden"><label for="backup-file" class="button ghost">${icon('upload')}${escape(t(language,'settings.restore'))}</label></div>
+      ${model.backupDraft ? `<div class="backup-preview"><strong>${escape(t(language, 'settings.readyToRestore', { file: model.backupDraft.fileName }))}</strong>${replacementSummary(model, language)}<p class="muted small">${escape(t(language, 'settings.restorePreserves'))}</p><div class="panel-actions">${button(t(language, 'settings.restoreNow'), { action: 'request-restore', iconName: 'restore', variant: 'primary', attrs: { disabled: writeBlocked(model) } })}${button(t(language, 'settings.cancelRestore'), { action: 'cancel-restore', variant: 'ghost' })}</div></div>` : ''}
+      ${model.storage?.recoveryAvailable ? `<div class="recovery-card"><h3>${escape(t(language, 'storage.recovery'))}</h3><p>${escape(t(language, 'storage.recoveryHint'))}</p>${button(t(language, 'storage.downloadRecovery'), { action: 'download-recovery', iconName: 'download', variant: 'secondary' })}</div>` : ''}
+`}</section>`;
 }
 
 function exportView(model) {
@@ -409,26 +416,20 @@ function exportView(model) {
 function settingsView(model) {
   const language = model.state.settings.uiLanguage;
   const settings = model.state.settings;
-  const recovery = model.storage?.recoveryAvailable;
-  return `${pageIntro(language, 'settings', { illustrated: false })}<div class="settings-layout"><section class="panel settings-tools"><h2>${icon("file")}${escape(t(language, 'compact.filesAndData'))}</h2><div class="panel-actions">${toolViews.map(([route, glyph]) => button(t(language, 'nav.' + route), { action: 'navigate', iconName: glyph, attrs: { 'data-view': route } })).join('')}</div></section>
+  const it=language==='it';
+  return `${pageIntro(language, 'settings', { illustrated: false })}<div class="settings-layout">
+    <button type="button" class="settings-profiles" data-action="profiles">${icon('heart')}<strong>${it?'Profili e preferenze':'Profiles & preferences'}</strong>${icon('chevronRight')}</button>
+    <section class="panel settings-tools"><h2>${icon("file")}${escape(t(language, 'compact.filesAndData'))}</h2><div class="panel-actions">${toolViews.map(([route, glyph]) => button(t(language, 'nav.' + route), { action: 'navigate', iconName: glyph, attrs: { 'data-view': route } })).join('')}</div></section>
     <section class="panel settings-panel"><h2>${icon('settings')}${escape(t(language, 'settings.appearance'))}</h2>
-      <div class="setting-row"><div><label for="settings-language">${escape(t(language, 'settings.language'))}</label><p>${escape(t(language, 'settings.languageHint'))}</p></div><div>${localeSelect(language, 'settings-language')}</div></div>
-      <div class="setting-row"><div><label for="reduced-motion">${escape(t(language, 'settings.motion'))}</label><p>${escape(t(language, 'settings.motionHint'))}</p></div><label class="switch"><input type="checkbox" id="reduced-motion" data-control="reduced-motion"${settings.reducedMotion ? ' checked' : ''}><span aria-hidden="true"></span><span class="visually-hidden">${escape(t(language, 'settings.motion'))}</span></label></div>
+      <div class="setting-row"><div><label for="settings-language">${escape(t(language, 'settings.language'))}</label></div><div>${localeSelect(language, 'settings-language')}</div></div>
+      <div class="setting-row"><div><label for="reduced-motion">${escape(t(language, 'settings.motion'))}</label></div><label class="switch"><input type="checkbox" id="reduced-motion" data-control="reduced-motion"${settings.reducedMotion ? ' checked' : ''}><span aria-hidden="true"></span><span class="visually-hidden">${escape(t(language, 'settings.motion'))}</span></label></div>
       <div class="setting-row"><label for="week-starts">${escape(t(language, 'settings.week'))}</label><select id="week-starts" data-control="week-starts"><option value="1"${settings.weekStartsOn === 1 ? ' selected' : ''}>${escape(t(language, 'settings.monday'))}</option><option value="0"${settings.weekStartsOn === 0 ? ' selected' : ''}>${escape(t(language, 'settings.sunday'))}</option></select></div>
     </section>
-    <section class="panel settings-panel"><h2>${icon('restore')}${escape(t(language, 'settings.backups'))}</h2><p>${escape(t(language, 'settings.backupsHint'))}</p>
-      <div class="backup-actions">${button(t(language, 'settings.downloadBackup'), { action: 'download-backup', iconName: 'download', variant: 'secondary' })}<div class="file-picker"><input type="file" id="backup-file" data-control="backup-file"  class="visually-hidden"><label for="backup-file" class="button ghost">${icon('upload')}<span>${escape(t(language, 'settings.restore'))}</span></label></div></div>
-      <p class="muted small">${escape(t(language, 'settings.restoreHint'))}</p>
-      ${model.backupDraft ? `<div class="backup-preview"><strong>${escape(t(language, 'settings.readyToRestore', { file: model.backupDraft.fileName }))}</strong>${replacementSummary(model, language)}<p class="muted small">${escape(t(language, 'settings.restorePreserves'))}</p><div class="panel-actions">${button(t(language, 'settings.restoreNow'), { action: 'request-restore', iconName: 'restore', variant: 'primary', attrs: { disabled: writeBlocked(model) } })}${button(t(language, 'settings.cancelRestore'), { action: 'cancel-restore', variant: 'ghost' })}</div></div>` : ''}
-      ${recovery ? `<div class="recovery-card"><h3>${escape(t(language, 'storage.recovery'))}</h3><p>${escape(t(language, 'storage.recoveryHint'))}</p>${button(t(language, 'storage.downloadRecovery'), { action: 'download-recovery', iconName: 'download', variant: 'secondary' })}</div>` : ''}
-    </section>
-    <section class="panel pwa-settings" data-pwa-settings>${renderPwaSettings(model)}</section>
-    <section class="panel settings-panel session-panel"><div class="section-heading"><h2>${icon('file')}${escape(t(language, 'storage.title'))}</h2><span class="badge">${escape(t(language, 'storage.' + storageStatus(model)))}</span></div>
-      <p>${escape(t(language, 'storage.localHint'))}</p>
-      ${storageFailed(model) ? `<p class="storage-error-detail">${escape(t(language, model.storage?.errorKey || 'storage.readOnly'))}</p>${storageActions(model, language)}` : ''}
-      ${undoAvailable(model) ? `<div class="undo-card"><p>${escape(t(language, 'import.undoHint'))}</p>${undoButton(model, language)}</div>` : ''}
+    ${model.pwa?`<details class="panel pwa-settings" data-open-memory="app-options"><summary>${icon('sparkle')}${it?'App e uso offline':'App & offline access'}</summary><div data-pwa-settings>${renderPwaSettings(model)}</div></details>`:''}
+    ${storageFailed(model)?`<section class="panel storage-error-detail">${escape(t(language,model.storage?.errorKey||'storage.readOnly'))}${storageActions(model,language)}</section>`:''}
+    ${cloudName?'':`<details class="panel session-panel" data-open-memory="local-data"><summary>${icon('file')}${it?'Dati locali':'Local data'}</summary>
       <div class="session-actions">${button(t(language, 'settings.reset'), { action: 'reset-demo', iconName: 'restore', variant: 'secondary', attrs: { disabled: writeBlocked(model) } })}${button(t(language, 'settings.clear'), { action: 'clear-session', iconName: 'trash', variant: 'danger', attrs: { disabled: writeBlocked(model) } })}</div>
-    </section>
+    </details>`}
   </div>`;
 }
 

@@ -559,7 +559,7 @@ async function applyImport(overwrite = false) {
   const routeAtStart = routeRevision;
   const draft = model.importDraft;
   if (!draft?.document || draft.error || draft.problem) return;
-  if ((Object.hasOwn(draft.document, 'nutritionContract') || !draft.allowLegacy) && nutritionIssues(draft.document).length) return;
+  if ((Object.hasOwn(draft.document,'ingredientNutritionContract') || Object.hasOwn(draft.document, 'nutritionContract') || !draft.allowLegacy) && nutritionIssues(draft.document).length) return;
   const result = prepareImport(model.state, draft.document, {
     startDate: draft.startDate, fileName: draft.fileName,
     dateConfirmed: draft.dateConfirmed, duplicateConfirmed: draft.duplicateConfirmed, overwrite,

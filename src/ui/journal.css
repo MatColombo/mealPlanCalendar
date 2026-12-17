@@ -137,3 +137,46 @@
     html:not([data-reduced-motion=true]) .recipe-card:hover .recipe-art {transform:rotate(-4deg) scale(1.05)}
   }
 }
+
+@media screen {
+  .view-content[data-view=settings] .journal-heading .eyebrow {display:none}
+  .settings-layout .settings-profiles,.settings-layout details>summary,.family-nutrition h3 {
+    display:flex;align-items:center;gap:10px;font:700 19px/1.2 Georgia,serif;color:#254437;text-align:left
+  }
+  .settings-layout .settings-profiles {grid-column:1/-1;background:linear-gradient(110deg,#ffe4d5,#fffdf5);border:1px solid #e8cbb4;border-radius:18px;padding:14px 18px;cursor:pointer}
+  .settings-profiles .icon:first-child {width:34px;height:34px;border-radius:12px;padding:7px;background:#ffc6a5;color:#85391f}
+  .settings-profiles .icon:last-child {margin-left:auto}
+  .settings-layout .settings-tools {grid-column:auto}
+  .settings-layout .panel {padding:16px}
+  .settings-layout details>summary {cursor:pointer;font-size:17px}
+  .settings-layout details>summary::after {content:'+';margin-left:auto}
+  .settings-layout details[open]>summary::after {content:'−'}
+  .settings-layout details[open]>summary {margin-bottom:14px}
+  .settings-layout .setting-row:last-child {padding-bottom:0}
+  .settings-layout .setting-row {gap:8px}
+  .settings-layout .setting-row select {width:auto}
+  .settings-layout .session-actions {margin-top:0}
+  .family-nutrition.day-summary {margin:14px 0;min-width:0}
+  .family-nutrition.day-summary h3 {margin:0 0 10px;font-size:18px}
+  .family-nutrition h3 .icon {width:21px;height:21px}
+  .person-nutrition {background:#fffdf6;border:1px solid #dbd8c3;border-radius:14px;margin:6px 0;overflow:hidden}
+  .person-nutrition summary {display:flex;align-items:center;gap:9px;min-height:44px;padding:9px 12px;cursor:pointer;list-style:none}
+  .person-nutrition summary::-webkit-details-marker {display:none}
+  .person-nutrition summary::after {content:'›';font:22px/1 Georgia;transform:rotate(90deg)}
+  .person-nutrition[open] summary::after {transform:rotate(-90deg)}
+  .person-nutrition summary strong {min-width:0;overflow-wrap:anywhere}
+  .person-nutrition summary small {color:#576653;white-space:nowrap}
+  .person-nutrition summary b {margin-left:auto;background:#ffedb9;padding:3px 8px;border-radius:12px;white-space:nowrap;font-size:13px}
+  .person-nutrition dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:0 9px 9px}
+  .person-nutrition dl>div {padding:8px;border-radius:10px;background:#e2f0d7}
+  .person-nutrition dl>div:nth-child(2) {background:#ffe5d4}
+  .person-nutrition dl>div:nth-child(3) {background:#e8e4fa}
+  .person-nutrition dt {font-size:12px;overflow-wrap:anywhere}
+  .person-nutrition dd {font-size:16px;font-weight:700;margin:3px 0 0;overflow-wrap:anywhere}
+  @media(max-width:390px){
+    .person-nutrition dl>div {padding:6px 4px}
+    .person-nutrition dt {font-size:11px}
+    .person-nutrition dd {font-size:14px}
+    .person-nutrition summary {gap:6px;padding:8px}
+  }
+}

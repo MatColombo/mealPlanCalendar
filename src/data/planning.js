@@ -1,16 +1,20 @@
 import { addDays } from './dates.js';
 import { getDayEntries } from './session.js';
-
-export const requiredMetrics = ['kcal', 'proteinG', 'carbohydratesG', 'fatG'];
+import { ingredientContract, ingredientIssues, requiredMetrics } from './ingredient-nutrition.js';
+export { requiredMetrics };
 
 export function nutritionIssues(plan) {
   const issues = [];
+  const checked=Object.hasOwn(plan,'ingredientNutritionContract');
+  if(checked && plan.ingredientNutritionContract!==ingredientContract)issues.push('ingredientNutritionContract');
+  if(checked && plan.nutritionContract!=='per-meal-v1')issues.push('nutritionContract');
   for (const [d, day] of plan.days.entries()) {
     if (!Array.isArray(day?.meals) || !day.meals.length) {
       issues.push('days[' + d + '].meals');
       continue;
     }
     for (const [i, meal] of day.meals.entries()) {
+      if(checked)for(const path of ingredientIssues(meal))issues.push('days['+d+'].meals['+i+'].'+path);
       const missing = requiredMetrics.filter(key => {
         const value = meal?.nutrition?.[key];
         return !Number.isFinite(value) || value < 0;
@@ -22,7 +26,7 @@ export function nutritionIssues(plan) {
   return issues;
 }
 
-export const requirement = 'ESSENTIAL: every meal, including snacks, must contain nutrition with numeric kcal, proteinG, carbohydratesG and fatG for ONE person. Daily totals and chat text do not count. Label estimates. Never fill gaps with zero, null or strings. Estimate from ingredient quantities when possible. Never invent unavailable measurements. Check every meal in the final JSON. Set nutritionContract to "per-meal-v1" at the root.';
+export const requirement = 'ESSENTIAL: every meal, including snacks, must contain nutrition with numeric kcal, proteinG, carbohydratesG and fatG for ONE person. Every ingredient must also have a nutrition object with the same four numeric fields, calculated for the exact quantity listed in that row, in its declared measurement basis. Do not use per-100 g values unless the listed amount is exactly 100 g. Sum the ingredient contributions to obtain each reference meal total before rounding. Keep differences within 1 kcal and 0.1 g per macro. Use unique ingredientId values within a meal. Set ingredientNutritionContract to "per-quantity-v1" at the root. Daily totals and chat text do not count. Label estimates. Use zero only when a nutrient is genuinely absent. Never fill gaps with zero, null or strings. Estimate from ingredient quantities when possible. Never invent unavailable measurements. Check every meal in the final JSON. Set nutritionContract to "per-meal-v1" at the root.';
 
 export function planningContext(state, today, start, days, history, notes) {
   if (!Number.isInteger(days) || days < 1 || days > 14) throw new RangeError('1–14');
@@ -41,14 +45,14 @@ export function planningContext(state, today, start, days, history, notes) {
 
 // A complete, intentionally short syntax example, independent of anyone's profile.
 export const exampleDiet = {
-  format:'meal-planner.diet', schemaVersion:1, nutritionContract:'per-meal-v1',
+  format:'meal-planner.diet', schemaVersion:1, nutritionContract:'per-meal-v1', ingredientNutritionContract:ingredientContract,
   planId:'example-2030-01-02', title:'Example snack', language:'en',
   createdAt:'2030-01-01T12:00:00Z', suggestedStartDate:'2030-01-02', baseServings:1,
   days:[{date:'2030-01-02',meals:[{
     mealId:'day1-snack',type:'snack',time:'16:00',title:'Apple and plain yogurt',
     ingredients:[
-      {ingredientId:'apple',name:'Apple',quantity:100,unit:'g',category:'produce',basis:'raw'},
-      {ingredientId:'plain-yogurt',name:'Plain yogurt',quantity:125,unit:'g',category:'dairy',basis:'as_sold'}
+      {ingredientId:'apple',name:'Apple',quantity:100,unit:'g',category:'produce',basis:'raw',nutrition:{kcal:52,proteinG:0.3,carbohydratesG:13.8,fatG:0.2}},
+      {ingredientId:'plain-yogurt',name:'Plain yogurt',quantity:125,unit:'g',category:'dairy',basis:'as_sold',nutrition:{kcal:76,proteinG:4.4,carbohydratesG:5.8,fatG:4.1}}
     ],
     portions:[{alias:'A',factor:1},{alias:'B',factor:0.8,quantities:{apple:90}}],
     prepMinutes:5,instructions:['Wash and dice the apple.','Serve with the yogurt.'],
@@ -79,7 +83,7 @@ export function planningPrompt(context, schema) {
     '## Full JSON Schema',
     block(schema),
     '## Final checks before delivery',
-    'Parse the actual final JSON, validate against the schema, check date coverage, participant names, per-person constraints, recipe completeness and all ingredient references. Correct errors before returning the file. Never claim to have run a validator unless you actually ran one.',
+    'Parse the actual final JSON, validate against the schema, check date coverage, participant names, per-person constraints, recipe completeness, all ingredient references and ingredient nutrition sums for every meal. Correct errors before returning the file. Never claim to have run a validator unless you actually ran one.',
     requirement
   ].join('\n\n');
 }
