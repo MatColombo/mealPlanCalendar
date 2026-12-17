@@ -22,7 +22,7 @@ export async function showPlanner(model,download,repair=false){
     <label><input type="checkbox" name="work"> ${t('Include workday types for these dates','Includi i turni per queste date')}</label></p>
     <label>${t('This week’s requests','Richieste della settimana')}<textarea maxlength="1500" rows="3" placeholder="${t('Guests, ingredients to use, changes of plan…','Ospiti, ingredienti da usare, cambi di programma…')}"></textarea></label>
     <p><strong>${macros}</strong></p><details><summary>${t('Review data to share','Verifica i dati da condividere')}</summary><pre></pre><button type="button" class="button secondary" id="report" hidden>${t('Download selected profiles (.md)','Scarica profili selezionati (.md)')}</button></details>
-    <p>${t('Only selected profiles are included, with all their saved preferences. Paste into your AI chat or attach the Markdown, then import the .diet it returns.','Sono inclusi solo i profili selezionati con tutte le preferenze salvate. Incolla nella chat IA o allega il Markdown, poi importa il .diet ricevuto.')}</p>
+    <p>${t('The request includes selected preferences, a complete example and the file schema. Attach it to your AI chat for a finished .diet. Review the result before importing.','La richiesta include le preferenze selezionate, un esempio completo e lo schema del file. Allegala alla chat IA per ottenere il .diet. Verificalo prima di importarlo.')}</p>
     <div class="sheet-actions"><button type="button" class="button primary" id="plan-copy" disabled>${t('Copy prompt','Copia prompt')}</button>
     <button type="button" class="button secondary" id="plan-save" disabled>${t('Download .md','Scarica .md')}</button></div></form>`;
   const form=body.querySelector('form');

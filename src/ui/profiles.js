@@ -8,6 +8,9 @@ const groups = [
     ['allergies','Allergies and cross-contact precautions','Allergie e precauzioni per contaminazioni'],
     ['intolerances','Intolerances','Intolleranze'],
     ['exclude','Other foods to exclude','Altri alimenti da escludere']]],
+  ['Nutrition preferences','Preferenze nutrizionali',[
+    ['maxKcal','Maximum kcal per day','Kcal massime al giorno'],
+    ['macroRequests','Macronutrient requests per day or meal','Richieste di macronutrienti per giorno o pasto']]],
   ['Taste & variety','Gusti e varietà',[
     ['likes','Favourite dishes and ingredients','Piatti e ingredienti preferiti'],
     ['dislikes','Dislikes and textures to avoid','Gusti e consistenze da evitare'],
@@ -62,7 +65,11 @@ export function profileReport(people,t){
 // Never pass membership IDs or unrecognised database fields into a prompt.
 export function cleanProfile(profile){
   const person={alias:profile.alias,factor:profile.factor};
-  for(const [name] of fields)if(typeof profile[name]==='string')person[name]=profile[name].slice(0,360);
+  for(const [name] of fields){
+    if(name==='maxKcal'){
+      if(Number.isSafeInteger(profile.maxKcal)&&profile.maxKcal>0)person.maxKcal=profile.maxKcal;
+    }else if(typeof profile[name]==='string')person[name]=profile[name].slice(0,360);
+  }
   return person;
 }
 export async function familyRows(){
@@ -87,9 +94,9 @@ export function editProfiles(model,changed=()=>{}){
       if(!slot.isConnected)return;
       const mine=rows.find(row=>!row.managed&&row.user_id===account);
       slot.innerHTML=`<h3>${escape(householdName())}</h3>
-        <p>${t('Everyone here can use shared profiles in a diet request. You can edit the profiles you create.','Tutti possono usare i profili condivisi per generare il piano. Puoi modificare i profili che crei.')}</p>
-        ${rows.map(({profile,managed,user_id},index)=>`<details><summary>${escape(profile.alias)} × ${escape(profile.factor)}${managed?' · '+t('No account','Senza account'):''}</summary>
-          ${managed&&user_id===account?`<button class="button secondary" data-managed="${index}">${t('Edit profile','Modifica profilo')}</button>`:''}<pre>${escape(profileReport([profile],t))}</pre></details>`).join('')}
+        <p>${t('Everyone here can use shared profiles in a diet request. Everyone can manage profiles without an account. Only you can edit your personal profile.','Tutti possono usare i profili condivisi per generare il piano. Tutti possono gestire i profili senza account. Solo tu puoi modificare il tuo profilo personale.')}</p>
+        ${rows.map(({profile,managed},index)=>`<details><summary>${escape(profile.alias)} × ${escape(profile.factor)}${managed?' · '+t('No account','Senza account'):''}</summary>
+          ${managed?`<button class="button secondary" data-managed="${index}">${t('Edit profile','Modifica profilo')}</button>`:''}<pre>${escape(profileReport([profile],t))}</pre></details>`).join('')}
         <button class="button primary" id="my-family">${mine?t('Edit my household profile','Modifica il mio profilo familiare'):t('Create my household profile','Crea il mio profilo familiare')}</button>
         <button class="button secondary" id="add-managed">+ ${t('Add someone without an account','Aggiungi persona senza account')}</button>
         ${book.profiles.length?`<label>${t('Copy a private profile to my own','Copia un profilo privato nel mio')}<select id="copy-private"><option value="">—</option>${book.profiles.map((p,i)=>`<option value="${i}">${escape(p.alias)}</option>`).join('')}</select></label>`:''}`;
@@ -145,9 +152,11 @@ export function editProfiles(model,changed=()=>{}){
     const p=shared||book.profiles[i]||{};
     status.textContent='';
     body.innerHTML=`<form>${managed?`<h3>${t('Person without an account','Persona senza account')}</h3>
-      <p>${t('You manage this profile. Use a nickname and include only details needed for meal planning.','Gestisci tu questo profilo. Usa un soprannome e indica solo ciò che serve per pianificare i pasti.')}</p>
+      <p>${t('Everyone in the household can edit or remove this profile. Use a nickname and include only details needed for meal planning.','Tutta la famiglia può modificare o eliminare questo profilo. Usa un soprannome e indica solo ciò che serve per pianificare i pasti.')}</p>
       ${!target&&book.profiles.length?`<label>${t('Start from a private copy','Parti da una copia privata')}<select id="managed-copy"><option value="">—</option>${book.profiles.map((person,index)=>`<option value="${index}">${escape(person.alias)}</option>`).join('')}</select></label>`:''}`:''}${shared?`<p class="family-book"><strong>${escape(householdName())}</strong> · ${t('All fields, including allergies and notes, will be visible to household members and can be sent to an AI by them.','Tutti i campi, incluse allergie e note, saranno visibili alla famiglia e potranno essere inviati a una IA dai membri.')}</p>`:''}${personFields(t,p)}<small>${t('1 = a standard portion, 0.75 = three quarters. All preferences are optional.','1 = porzione standard, 0,75 = tre quarti. Le preferenze sono facoltative.')}</small>
-      ${groups.map(([en,it,items],j)=>`<details ${j===0?'open':''}><summary>${t(en,it)}</summary>${items.map(([name,a,b])=>`<label>${t(a,b)}<textarea rows="2" name="${name}" maxlength="360">${escape(p[name])}</textarea></label>`).join('')}</details>`).join('')}
+      ${groups.map(([en,it,items],j)=>`<details ${j===0?'open':''}><summary>${t(en,it)}</summary>${items.map(([name,a,b])=>name==='maxKcal'?
+        `<small>${t('Optional planning preferences for this person only. Leave blank for no limit.','Preferenze facoltative per questa persona. Lascia vuoto per non impostare limiti.')}</small><label>${t(a,b)}<input name="maxKcal" type="number" min="1" max="1000000" step="1" inputmode="numeric" value="${escape(p.maxKcal)}"></label>`:
+        `<label>${t(a,b)}<textarea rows="2" name="${name}" maxlength="360" ${name==='macroRequests'?'placeholder="'+t('For example, more protein at breakfast or a daily balance in grams or %.','Ad esempio, più proteine a colazione o una ripartizione giornaliera in grammi o %.')+'"':''}>${escape(p[name])}</textarea></label>`).join('')}</details>`).join('')}
       <div class="sheet-actions"><button class="button primary">${shared?t('Share with household','Condividi con la famiglia'):t('Save profile','Salva profilo')}</button>
       <button type="button" class="button ghost" id="cancel">${t('Cancel','Annulla')}</button>
       ${(shared?target:p.alias)?`<button type="button" class="button ghost" id="remove">${shared&&!managed?t('Stop sharing','Interrompi condivisione'):t('Remove','Elimina')}</button>`:''}</div></form>`;
@@ -174,7 +183,7 @@ export function editProfiles(model,changed=()=>{}){
       if(!shared&&book.profiles.some((other,k)=>k!==i&&other.alias.toLowerCase()===person.alias.toLowerCase())){
         status.textContent=t('Use a distinct name.','Usa un nome diverso.');return;
       }
-      for(const [name] of fields)if(data.get(name).trim())person[name]=data.get(name).trim();
+      for(const [name] of fields)if(data.get(name).trim())person[name]=name==='maxKcal'?Number(data.get(name)):data.get(name).trim();
       if(shared)return publish(person,target,managed);
       const next=[...book.profiles];next[i]=person;commit(next);
     };

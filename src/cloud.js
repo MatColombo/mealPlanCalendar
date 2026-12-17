@@ -263,9 +263,10 @@ export async function familyProfiles(method='GET', profile, target, managed=fals
   if(!cloudName || household!==session?.group?.id || identity!==cloudUser()) throw Error('auth');
   const query=new URLSearchParams({select:'profile_id,user_id,managed,profile,revision',household_id:'eq.'+household});
   if(method==='PATCH'||method==='DELETE'){
-    if(!target?.profile_id||!target.revision||target.user_id!==identity)throw Error('conflict');
+    if(!target?.profile_id||!target.revision||(!target.managed&&target.user_id!==identity))throw Error('conflict');
     query.set('profile_id','eq.'+target.profile_id);
-    query.set('user_id','eq.'+identity);
+    query.set('managed','eq.'+Boolean(target.managed));
+    if(!target.managed)query.set('user_id','eq.'+identity);
     query.set('revision','eq.'+target.revision);
   }
   const response=await fetch(url+'/rest/v1/family_profiles?'+query,{

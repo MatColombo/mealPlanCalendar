@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nutritionIssues, planningContext, planningPrompt, requiredMetrics } from '../src/data/planning.js';
+import { exampleDiet, nutritionIssues, planningContext, planningPrompt, requiredMetrics } from '../src/data/planning.js';
 import schema from '../src/data/generation.schema.json' with { type: 'json' };
 import { createAppState } from '../src/data/state.js';
 import { readDietDocument } from '../src/data/diet.js';
@@ -39,4 +39,18 @@ test('planning package exports only explicit context and spans month boundaries'
   assert.ok(prompt.includes('pizza'));
   assert.ok(prompt.includes('ESSENTIAL'));
   assert.throws(()=>planningContext(state, '2026-12-29','2026-12-30',15,true,''));
+});
+
+test('standalone request contains a readable example, exact schema and individual nutrition constraints',async()=>{
+  const {parseNewDiet}=await import('../src/data/upload.js');
+  const {readablePlan}=await import('../src/data/session.js');
+  const ctx={start:'2026-12-17',end:'2026-12-18',days:2,language:'it',people:[
+    {alias:'A',maxKcal:2200,macroRequests:'more protein at breakfast ~~~'},{alias:'B',factor:0.75}]};
+  const prompt=planningPrompt(ctx,schema);
+  const blocks=[...prompt.matchAll(/~~~json\n([\s\S]*?)\n~~~/g)].map(m=>JSON.parse(m[1]));
+  assert.deepEqual(blocks,[ctx,exampleDiet,schema]);
+  assert.deepEqual(readablePlan(parseNewDiet(new TextEncoder().encode(JSON.stringify(blocks[1])))),exampleDiet);
+  assert.match(prompt,/without a menu approval step/);
+  assert.match(prompt,/daily upper limit/);
+  assert.doesNotMatch(prompt,/After approval|Discuss a short proposed menu first/);
 });

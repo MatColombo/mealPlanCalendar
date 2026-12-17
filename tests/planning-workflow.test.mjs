@@ -79,3 +79,13 @@ test('family profiles allow only intended planning fields into the generation re
     revision:'private',user_id:'private',profile_id:'private',managed:true,preferences:{sensitive:true},likes:['invalid']});
   assert.deepEqual(data,{alias:'Sam',factor:0.75,allergies:'Sesame',notes:'A'.repeat(360)});
 });
+
+test('household nutrition preferences retain numeric limits and per-person macro instructions',()=>{
+  const sam=cleanProfile({alias:'Sam',factor:1,maxKcal:2250,macroRequests:'Extra protein at breakfast'});
+  const jo=cleanProfile({alias:'Jo',factor:0.8,maxKcal:-1});
+  assert.equal(sam.maxKcal,2250);
+  assert.equal(sam.macroRequests,'Extra protein at breakfast');
+  assert.equal(Object.hasOwn(jo,'maxKcal'),false);
+  assert.match(profileReport([sam],en=>en),/Maximum kcal per day — 2250/);
+  assert.doesNotMatch(profileReport([jo],en=>en),/2250|protein/);
+});
